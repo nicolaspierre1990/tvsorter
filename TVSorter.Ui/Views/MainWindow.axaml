@@ -221,13 +221,20 @@
 						</DataTemplate>
 					</TabItem.ContentTemplate>
 				</TabItem>
+				<TabItem Header="Missing/Duplicate Episodes">
+					<TabItem.ContentTemplate>
+						<DataTemplate>
+							<controls:MissingDuplicateEpisodeView/>
+						</DataTemplate>
+					</TabItem.ContentTemplate>
+				</TabItem>
 				<TabItem Header="Logs">
 					<TabItem.ContentTemplate>
 						<DataTemplate>
 							<controls:LogView/>
 						</DataTemplate>
 					</TabItem.ContentTemplate>
-			</TabItem>
+				</TabItem>
 
 				<TabItem Header="Settings">
 					<TabItem.ContentTemplate>
