@@ -14,6 +14,7 @@ using TVSorter.Model;
 using TVSorter.Repostitory;
 using TVSorter.Ui.Extensions;
 using TVSorter.Ui.Models;
+using TVSorter.Ui.Services;
 
 namespace TVSorter.Ui.ViewModels;
 
@@ -34,6 +35,7 @@ public class ShowSorterViewModel : ViewModelBase
     public ICommand SetEpisodeCommand { get; set; }
     public ICommand SelectAllCommand { get; set; }
     public ICommand UnselectAllCommand { get; set; }
+    public ICommand DeleteFilesCommand { get; set; }
 
     public ObservableCollection<FileResultItem> FileResults
     {
@@ -97,6 +99,7 @@ public class ShowSorterViewModel : ViewModelBase
         UnselectAllCommand = ReactiveCommand.CreateFromTask(() => ToggleSelect(false), anyChecked);
         SetShowCommand = ReactiveCommand.CreateFromTask(SetShowAsync, anyChecked);
         SetEpisodeCommand = ReactiveCommand.CreateFromTask(SetEpisodeAsync, oneChecked);
+        DeleteFilesCommand = ReactiveCommand.CreateFromTask(DeleteFilesAsync, anyChecked);
     }
 
 
@@ -136,6 +139,79 @@ public class ShowSorterViewModel : ViewModelBase
         }
         finally
         {
+            SetIsBusy(false);
+        }
+    }
+
+    /// <summary>
+    ///     Deletes the checked source files, after confirmation. Meant for files that turn out to
+    ///     be duplicates of an episode that is already sorted.
+    /// </summary>
+    private async Task DeleteFilesAsync()
+    {
+        const int MaxListedFiles = 10;
+
+        var items = FileResults.Where(x => x.IsChecked).ToList();
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        var names = items.Take(MaxListedFiles).Select(x => x.FileResult.InputFile.Name).ToList();
+        if (items.Count > MaxListedFiles)
+        {
+            names.Add($"... and {items.Count - MaxListedFiles} more");
+        }
+
+        var what = items.Count == 1 ? "this file" : $"these {items.Count} files";
+        var message = FileRecycler.CanRecycle
+            ? $"Send {what} to the Recycle Bin?\n\n{string.Join("\n", names)}\n\n" +
+              "Files on a drive without a Recycle Bin, such as most network shares, are deleted permanently."
+            : $"Permanently delete {what}?\n\n{string.Join("\n", names)}";
+
+        if (!await App.ConfirmAsync("Delete Files", message, "Delete"))
+        {
+            return;
+        }
+
+        try
+        {
+            SetIsBusy(true, "Deleting files");
+
+            var deleted = 0;
+            for (var i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                var file = item.FileResult.InputFile;
+                ReportProgress(i, items.Count, file.Name);
+
+                try
+                {
+                    await Task.Run(() => FileRecycler.Delete(file.FullName));
+                }
+                catch (Exception ex)
+                {
+                    // The file stays in the list, so it is clear which ones are left.
+                    _logger.LogError(ex, "Failed to delete {File}", file.FullName);
+                    Logger.OnLogMessage(this, "Unable to delete {0}: {1}", LogType.Error, file.Name, ex.Message);
+                    continue;
+                }
+
+                item.PropertyChanged -= OnFileResultItemChanged;
+                FileResults.Remove(item);
+                _fileSearch.Results.Remove(item.FileResult);
+                deleted++;
+                Logger.OnLogMessage(this, "Deleted {0}", LogType.Info, file.Name);
+            }
+
+            if (deleted != items.Count)
+            {
+                Logger.OnLogMessage(this, "Deleted {0} of {1} files.", LogType.Warning, deleted, items.Count);
+            }
+        }
+        finally
+        {
+            UpdateCounts();
             SetIsBusy(false);
         }
     }

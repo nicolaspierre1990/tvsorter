@@ -16,6 +16,7 @@
 			<Button Content="Sort Shows" Command="{Binding SortShowsCommand}" Margin="5" />
 			<Button Content="Select All" Command="{Binding SelectAllCommand}" Margin="5" />
 			<Button Content="Unselect All" Command="{Binding UnselectAllCommand}" Margin="5" />
+			<Button Content="Delete Files" Command="{Binding DeleteFilesCommand}" Margin="5" />
 		</StackPanel>
 		<DataGrid Grid.Row="1" ItemsSource="{Binding FileResults}" CanUserResizeColumns="True"
 				  AutoGenerateColumns="False" CanUserSortColumns="True" Margin="5"
