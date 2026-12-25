@@ -1,4 +1,4 @@
-// --------------------------------------------------------------------------------------------------------------------
+﻿// --------------------------------------------------------------------------------------------------------------------
 // <copyright file="AppPaths.cs" company="TVSorter">
 //   2025 - Andrew Jackson & Nicolas Pierre
 // </copyright>
@@ -24,7 +24,16 @@ public static class AppPaths
     public const string DataDirectoryVariable = "TVSORTER_DATA_DIR";
 
     private static readonly object MigrationLock = new();
-    private static bool legacyDataMigrated;
+    /// <summary>
+    ///     The data directory that the legacy data was already looked for, so it is done once.
+    /// </summary>
+    private static string migratedDataDirectory;
+
+    /// <summary>
+    ///     Gets or sets the folder where an older version kept its data: next to the executable.
+    ///     The tests point it somewhere else.
+    /// </summary>
+    internal static string LegacyDirectory { get; set; } = AppContext.BaseDirectory;
 
     /// <summary>
     ///     Gets the folder that holds all the data: %LocalAppData%\TVSorter, unless overridden.
@@ -64,15 +73,16 @@ public static class AppPaths
     {
         lock (MigrationLock)
         {
-            if (legacyDataMigrated || File.Exists(DatabaseFile))
+            var dataDirectory = DataDirectory;
+            if (migratedDataDirectory == dataDirectory || File.Exists(DatabaseFile))
             {
-                legacyDataMigrated = true;
+                migratedDataDirectory = dataDirectory;
                 return false;
             }
 
-            legacyDataMigrated = true;
+            migratedDataDirectory = dataDirectory;
 
-            var legacyDatabase = Path.Combine(AppContext.BaseDirectory, "Data", "tvsorter.db");
+            var legacyDatabase = Path.Combine(LegacyDirectory, "Data", "tvsorter.db");
             if (!File.Exists(legacyDatabase) ||
                 string.Equals(Path.GetFullPath(legacyDatabase), Path.GetFullPath(DatabaseFile), StringComparison.OrdinalIgnoreCase))
             {
@@ -82,7 +92,7 @@ public static class AppPaths
             Directory.CreateDirectory(Path.GetDirectoryName(DatabaseFile)!);
             File.Copy(legacyDatabase, DatabaseFile);
 
-            var legacyImages = Path.Combine(AppContext.BaseDirectory, "Images");
+            var legacyImages = Path.Combine(LegacyDirectory, "Images");
             if (Directory.Exists(legacyImages))
             {
                 Directory.CreateDirectory(ImagesDirectory);

@@ -141,6 +141,119 @@ public class ScanManagerTests : ManagerTestBase
     /// <summary>
     ///     Tests the functionality to add unmatched shows.
     /// </summary>
+    /// <summary>
+    ///     Makes the storage hold the given shows instead of the test shows.
+    /// </summary>
+    private void SetupShows(params TvShow[] shows)
+        => StorageProvider.LoadTvShowsAsync(Arg.Any<CancellationToken>()).Returns(_ => shows.ToList());
+
+    [Fact]
+    public async Task AShowThatIsNotFoundIsSearchedOnce()
+    {
+        dataProvider.SearchShowAsync("Nope", Arg.Any<CancellationToken>()).Returns(new List<TvShow>());
+        CreateTestFile(Root, "Nope.S01E01.avi", "Nope.S01E02.avi");
+
+        var results = await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+
+        results.Should().HaveCount(2);
+        results.Should().OnlyContain(x => x.Incomplete && x.ShowName == "Nope");
+        await dataProvider.Received(1).SearchShowAsync("Nope", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AFileNameWithoutAShowNameHasNoShow()
+    {
+        CreateTestFile(Root, "S01E01.avi");
+
+        var results = await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+
+        results.Should().ContainSingle();
+        results[0].Show.Should().BeNull();
+        results[0].ShowName.Should().BeEmpty();
+        await dataProvider.DidNotReceiveWithAnyArgs().SearchShowAsync(default, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task ALockedShowThatIsMatchedIsUnlockedAndUpdatedOnce()
+    {
+        var alpha = TestShows.First();
+        alpha.Locked = true;
+        SetupShows(alpha);
+        StorageProvider.Settings.UnlockMatchedShows = true;
+        CreateTestFile(Root, "Alpha.S01E01.avi", "Alpha.S01E02.avi");
+
+        var results = await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+
+        results.Should().HaveCount(2);
+        alpha.Locked.Should().BeFalse();
+        await dataProvider.Received(1).UpdateShowAsync(alpha, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ALockedShowStaysLockedWithoutTheSetting()
+    {
+        var alpha = TestShows.First();
+        alpha.Locked = true;
+        SetupShows(alpha);
+        CreateTestFile(Root, "Alpha.S01E01.avi");
+
+        await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+
+        alpha.Locked.Should().BeTrue();
+        await dataProvider.DidNotReceiveWithAnyArgs().UpdateShowAsync(default, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task AShowThatWasNotUpdatedForDaysIsUpdatedWhenItIsMatched()
+    {
+        var alpha = TestShows.First();
+        alpha.LastUpdated = DateTime.Now.AddDays(-6);
+        SetupShows(alpha);
+        CreateTestFile(Root, "Alpha.S01E01.avi");
+
+        await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+
+        await dataProvider.Received(1).UpdateShowAsync(alpha, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ShowsThatAreAddedChangedOrRemovedAreKnownToTheNextScan()
+    {
+        StorageProvider.Settings.AddUnmatchedShows = false;
+        var gamma = new TvShow
+        {
+            Name = "Gamma",
+            FolderName = "Gamma",
+            TvdbId = 3,
+            LastUpdated = DateTime.Now,
+            Episodes = [new Episode { TvdbId = "311", SeasonNumber = 1, EpisodeNumber = 1 }],
+        };
+        CreateTestFile(Root, "Gamma.S01E01.avi", "Renamed.S01E01.avi");
+
+        // Before the first scan there are no shows to keep up to date yet.
+        StorageProvider.TvShowAdded += Raise.EventWith(new TvShowEventArgs(gamma));
+        StorageProvider.TvShowChanged += Raise.EventWith(new TvShowEventArgs(gamma));
+        StorageProvider.TvShowRemoved += Raise.EventWith(new TvShowEventArgs(gamma));
+        var results = await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+        results.Should().OnlyContain(x => x.Show == null);
+
+        StorageProvider.TvShowAdded += Raise.EventWith(new TvShowEventArgs(gamma));
+        results = await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+        results.Single(x => x.ShowName == "Gamma").Show.Should().BeSameAs(gamma);
+        results.Single(x => x.ShowName == "Renamed").Show.Should().BeNull();
+
+        // The same show, saved with another name.
+        var renamed = new TvShow { Name = "Renamed", FolderName = "Renamed", TvdbId = 3, LastUpdated = DateTime.Now, Episodes = gamma.Episodes };
+        StorageProvider.TvShowChanged += Raise.EventWith(new TvShowEventArgs(renamed));
+        results = await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+        results.Single(x => x.ShowName == "Renamed").Show.Should().BeSameAs(renamed);
+        results.Single(x => x.ShowName == "Gamma").Show.Should().BeNull();
+
+        StorageProvider.TvShowRemoved += Raise.EventWith(new TvShowEventArgs(renamed));
+        results = await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+        results.Should().OnlyContain(x => x.Show == null);
+    }
+
     [Fact]
     public async Task AddUnmatchedShow()
     {
