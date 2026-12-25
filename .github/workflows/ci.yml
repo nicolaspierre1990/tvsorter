@@ -32,12 +32,14 @@ jobs:
         run: dotnet build TVSorter.slnx --configuration Release --no-restore
 
       # The filters keep the report to the two libraries. One test project builds into the shared
-      # bin folder, without them everything in that folder is measured.
+      # bin folder, without them everything in that folder is measured. The EF migrations are
+      # generated code and are left out.
       - name: Test with coverage
         run: >
           dotnet test --configuration Release --no-build
           --coverlet --coverlet-output-format cobertura
           --coverlet-include "[TVSorterLib]*" --coverlet-include "[TheTvdbDotNet]*"
+          --coverlet-exclude-by-file "**/Migrations/*.cs"
           --results-directory TestResults
 
       # Fails the build when a library has less than 80 % of its lines covered.
