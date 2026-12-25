@@ -1,0 +1,108 @@
+<Window xmlns="https://github.com/avaloniaui"
+		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+		xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+		xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+		xmlns:vm="using:TVSorter.Ui.ViewModels"
+		mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="430"
+		Width="640" SizeToContent="Height"
+		WindowStartupLocation="CenterOwner"
+		CanResize="False"
+		x:Class="TVSorter.Ui.Views.FormatBuilderView"
+		x:DataType="vm:FormatBuilderViewModel">
+	<Window.Styles>
+		<Style Selector="HeaderedContentControl">
+			<Setter Property="Template">
+				<ControlTemplate>
+					<Border BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="6" Padding="12">
+						<StackPanel Spacing="8">
+							<ContentPresenter Content="{TemplateBinding Header}" FontWeight="SemiBold"/>
+							<ContentPresenter Content="{TemplateBinding Content}"/>
+						</StackPanel>
+					</Border>
+				</ControlTemplate>
+			</Setter>
+		</Style>
+		<Style Selector="HeaderedContentControl Button">
+			<Setter Property="MinWidth" Value="90"/>
+			<Setter Property="HorizontalContentAlignment" Value="Center"/>
+		</Style>
+	</Window.Styles>
+
+	<StackPanel Margin="16" Spacing="12">
+		<StackPanel Spacing="4">
+			<TextBlock Text="Format String:" FontWeight="SemiBold"/>
+			<TextBox x:Name="FormatBox" Text="{Binding FormatString, Mode=TwoWay}"
+					 ToolTip.Tip="The format string. The buttons below add a token to its end, it can also be edited by hand."/>
+		</StackPanel>
+
+		<StackPanel Spacing="4">
+			<TextBlock Text="Example Output:" FontWeight="SemiBold"/>
+			<Border Background="#F5F5F5" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Padding="8,6">
+				<TextBlock Text="{Binding Example}" TextWrapping="Wrap" MinHeight="18"
+						   ToolTip.Tip="The path, below the destination directory, that an example episode gets with this format."/>
+			</Border>
+		</StackPanel>
+
+		<Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,12,Auto">
+			<HeaderedContentControl Grid.Row="0" Grid.Column="0" Header="Names">
+				<StackPanel Spacing="8">
+					<StackPanel Orientation="Horizontal" Spacing="8">
+						<TextBlock Text="Word separator:" VerticalAlignment="Center"/>
+						<ComboBox ItemsSource="{Binding Separators}" SelectedItem="{Binding SelectedSeparator}" MinWidth="100"
+								  ToolTip.Tip="The character put between the words of a show or episode name."/>
+					</StackPanel>
+					<WrapPanel>
+						<Button Content="Show" Command="{Binding AddShowNameCommand}" Margin="0,0,8,0"
+								ToolTip.Tip="Adds the show's name: {SName( )}"/>
+						<Button Content="Episode" Command="{Binding AddEpisodeNameCommand}"
+								ToolTip.Tip="Adds the episode's name: {EName( )}"/>
+					</WrapPanel>
+				</StackPanel>
+			</HeaderedContentControl>
+
+			<HeaderedContentControl Grid.Row="0" Grid.Column="2" Header="Numbers">
+				<StackPanel Spacing="8">
+					<StackPanel Orientation="Horizontal" Spacing="8">
+						<TextBlock Text="Minimum digits:" VerticalAlignment="Center"/>
+						<NumericUpDown Value="{Binding Digits}" Minimum="1" Maximum="10" Increment="1" FormatString="0" MinWidth="110"
+									   ToolTip.Tip="The minimum number of digits, shorter numbers are padded with zeros."/>
+					</StackPanel>
+					<WrapPanel>
+						<Button Content="Season" Command="{Binding AddSeasonNumberCommand}" Margin="0,0,8,0"
+								ToolTip.Tip="Adds the season number: {SNum(2)}"/>
+						<Button Content="Episode" Command="{Binding AddEpisodeNumberCommand}"
+								ToolTip.Tip="Adds the episode number: {ENum(2)}"/>
+					</WrapPanel>
+				</StackPanel>
+			</HeaderedContentControl>
+
+			<HeaderedContentControl Grid.Row="2" Grid.Column="0" Header="Date">
+				<StackPanel Spacing="8">
+					<Grid ColumnDefinitions="*,8,Auto">
+						<TextBox Grid.Column="0" Text="{Binding DateFormat, Mode=TwoWay}"
+								 ToolTip.Tip="A .NET date format for the episode's first air date, e.g. yyyy-MM-dd."/>
+						<TextBlock Grid.Column="2" Text="{Binding DateExample}" VerticalAlignment="Center" Foreground="#666666"/>
+					</Grid>
+					<Button Content="Date" Command="{Binding AddDateCommand}" HorizontalAlignment="Left"
+							ToolTip.Tip="Adds the episode's first air date: {Date(yyyy-MM-dd)}"/>
+				</StackPanel>
+			</HeaderedContentControl>
+
+			<HeaderedContentControl Grid.Row="2" Grid.Column="2" Header="Other">
+				<WrapPanel>
+					<Button Content="Folder Name" Command="{Binding AddFolderNameCommand}" Margin="0,0,8,8"
+							ToolTip.Tip="Adds the show's folder name: {FName}"/>
+					<Button Content="Directory" Command="{Binding AddDirectoryCommand}" Margin="0,0,8,8"
+							ToolTip.Tip="Adds a directory separator, what follows is inside that directory."/>
+					<Button Content="File Extension" Command="{Binding AddFileExtensionCommand}" Margin="0,0,8,8"
+							ToolTip.Tip="Adds the file's extension, including its dot: {Ext}"/>
+				</WrapPanel>
+			</HeaderedContentControl>
+		</Grid>
+
+		<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+			<Button Content="OK" Width="80" HorizontalContentAlignment="Center" IsDefault="True" Command="{Binding ConfirmCommand}"/>
+			<Button Content="Cancel" Width="80" HorizontalContentAlignment="Center" IsCancel="True" Command="{Binding CancelCommand}"/>
+		</StackPanel>
+	</StackPanel>
+</Window>

@@ -45,6 +45,8 @@ public class ShowsViewModel : ViewModelBase
         DeleteCommand = ReactiveCommand.CreateFromTask(ExecuteDeleteShowAsync,
             this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null && !show.Locked));
         ImportShowsCommand = ReactiveCommand.CreateFromTask(ExecuteImportShowsAsync);
+        CustomFormatBuilderCommand = ReactiveCommand.CreateFromTask(OpenCustomFormatBuilderAsync,
+            this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null));
         ToggleLockCommand = ReactiveCommand.Create(ToggleLock,
             this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null));
         ViewShowDetailsCommand = ReactiveCommand.CreateFromTask(ShowDetailDialogAsync,
@@ -67,6 +69,7 @@ public class ShowsViewModel : ViewModelBase
     public ICommand ImportShowsCommand { get; }
     public ICommand DeleteCommand { get; }
     public ICommand ToggleLockCommand { get; }
+    public ICommand CustomFormatBuilderCommand { get; }
 
     public ICommand ViewShowDetailsCommand { get; }
 
@@ -174,6 +177,23 @@ public class ShowsViewModel : ViewModelBase
         else
         {
             SelectedShowImage = null;
+        }
+    }
+
+    private async Task OpenCustomFormatBuilderAsync()
+    {
+        var show = SelectedShow;
+        if (show == null)
+        {
+            return;
+        }
+
+        // A show without a custom format yet starts from the default one.
+        var current = string.IsNullOrEmpty(show.CustomFormat) ? _sorterSettings.DefaultOutputFormat : show.CustomFormat;
+        var format = await FormatBuilderViewModel.ShowAsync(current);
+        if (format != null)
+        {
+            show.CustomFormat = format;
         }
     }
 

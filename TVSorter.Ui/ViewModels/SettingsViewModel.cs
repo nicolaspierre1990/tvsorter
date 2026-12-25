@@ -60,6 +60,7 @@ public class SettingsViewModel : ViewModelBase
         RemoveOverwriteKeywordCommand = ReactiveCommand.Create(RemoveOverwriteKeyword,
             this.WhenAnyValue(x => x.SelectedOverwriteKeyword, keyword => !string.IsNullOrEmpty(keyword)));
 
+        FormatBuilderCommand = ReactiveCommand.CreateFromTask(OpenFormatBuilderAsync);
         SaveCommand = ReactiveCommand.CreateFromTask(SaveAsync);
         RevertCommand = ReactiveCommand.CreateFromTask(LoadSettingsAsync);
 
@@ -128,6 +129,7 @@ public class SettingsViewModel : ViewModelBase
     public ICommand RemoveOverwriteKeywordCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand RevertCommand { get; }
+    public ICommand FormatBuilderCommand { get; }
 
     #endregion
 
@@ -182,6 +184,17 @@ public class SettingsViewModel : ViewModelBase
         await _settingsRepository.SaveSettingsAsync(setting);
         
         _logger.LogInformation("Settings saved successfully");
+    }
+
+    private async Task OpenFormatBuilderAsync()
+    {
+        var format = await FormatBuilderViewModel.ShowAsync(Settings.DefaultOutputFormat);
+        if (format != null)
+        {
+            // As the other settings, it is kept once the settings are saved.
+            Settings.DefaultOutputFormat = format;
+            this.RaisePropertyChanged(nameof(Settings));
+        }
     }
 
     private async Task BrowseSourceDirectoryAsync()

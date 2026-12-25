@@ -129,7 +129,12 @@
 				<!-- Custom Format -->
 				<StackPanel Spacing="5" IsVisible="{Binding UseCustomFormat}">
 					<TextBlock Text="Custom Format:" FontWeight="SemiBold"/>
-					<TextBox Text="{Binding CustomFormat, Mode=TwoWay}" Background="Transparent"/>
+					<Grid ColumnDefinitions="*,Auto">
+						<TextBox Grid.Column="0" Text="{Binding CustomFormat, Mode=TwoWay}" Background="Transparent" Margin="0,0,8,0"/>
+						<Button Grid.Column="1" Content="Format Builder…"
+								Command="{Binding $parent[UserControl].DataContext.CustomFormatBuilderCommand}"
+								IsEnabled="{Binding !Locked}"/>
+					</Grid>
 				</StackPanel>
 
 				<!-- Custom Destination Directory -->

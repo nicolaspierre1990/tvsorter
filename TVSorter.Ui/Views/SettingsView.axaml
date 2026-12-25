@@ -161,8 +161,15 @@
                                 <TextBlock Text="Default Output Format"
                                            FontWeight="SemiBold"
                                            Foreground="#0078D4"/>
-                                <TextBox Text="{Binding Settings.DefaultOutputFormat}"
-                                         Watermark="{}{FName}\Season {SNum(1)}\{SName(.)}.S{SNum(2)}E{ENum(2)}.{EName(.)}{Ext}"/>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Grid.Column="0"
+                                             Text="{Binding Settings.DefaultOutputFormat}"
+                                             Margin="0,0,8,0"
+                                             Watermark="{}{FName}\Season {SNum(1)}\{SName(.)}.S{SNum(2)}E{ENum(2)}.{EName(.)}{Ext}"/>
+                                    <Button Grid.Column="1"
+                                            Content="Format Builder…"
+                                            Command="{Binding FormatBuilderCommand}"/>
+                                </Grid>
                                 <TextBlock Text="Use format tokens like {FName}, {SNum}, {ENum}, {EName}, {Ext}."
                                            FontSize="11"
                                            Foreground="#888888"/>
