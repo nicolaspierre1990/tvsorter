@@ -33,10 +33,10 @@
 	</UserControl.Styles>
 	<Grid ColumnDefinitions="250,4,*" RowDefinitions="Auto, *">
 		<StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10" Margin="5">
-			<Button Content="Update All" Command="{Binding UpdateAllCommand}" />
-			<Button Content="Import Shows from Destination" Command="{Binding ImportShowsCommand}" />
-			<Button Content="Add Show" Command="{Binding AddShowCommand}" />
-			<TextBox Text="{Binding FilterText}"
+			<Button Content="Update All" Command="{Binding UpdateAllCommand}" ToolTip.Tip="Updates the episode data for all the unlocked shows." />
+			<Button Content="Import Shows from Destination" Command="{Binding ImportShowsCommand}" ToolTip.Tip="Searches the default destination directory for new shows. This looks up shows by folder name." />
+			<Button Content="Add Show" Command="{Binding AddShowCommand}" ToolTip.Tip="Adds a new show." />
+			<TextBox Text="{Binding FilterText}" ToolTip.Tip="Filters the list on the name, folder name and alternate names of the shows."
 					 Watermark="Filter shows..."
 					 Width="200"
 					 VerticalAlignment="Center"/>
@@ -83,13 +83,13 @@
 				<!-- TVDB ID -->
 				<StackPanel Orientation="Horizontal" Spacing="5">
 					<TextBlock Text="TVDB ID:" FontWeight="SemiBold" Width="120"/>
-					<TextBlock Text="{Binding TvdbId}"/>
+					<TextBlock Text="{Binding TvdbId}" ToolTip.Tip="The show&apos;s ID on TheTVDB.com"/>
 				</StackPanel>
 
 				<!-- Folder Name -->
 				<StackPanel Orientation="Horizontal" Spacing="5">
 					<TextBlock Text="Folder Name:" FontWeight="SemiBold" Width="120" VerticalAlignment="Center"/>
-					<TextBox Text="{Binding FolderName, Mode=TwoWay}"
+					<TextBox Text="{Binding FolderName, Mode=TwoWay}" ToolTip.Tip="The folder name that the show is in."
 							 MinWidth="500"
 							 Watermark="Enter folder name..."/>
 				</StackPanel>
@@ -97,7 +97,7 @@
 				<!-- Last Updated -->
 				<StackPanel Orientation="Horizontal" Spacing="5">
 					<TextBlock Text="Last Updated:" FontWeight="SemiBold" Width="120"/>
-					<TextBlock Text="{Binding LastUpdated, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}"/>
+					<TextBlock Text="{Binding LastUpdated, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" ToolTip.Tip="The time that the show was last updated in TheTVDB.com&apos;s server time (UTC)."/>
 				</StackPanel>
 
 				<!-- Episodes Count -->
@@ -120,9 +120,9 @@
 								<TextBlock Text="Lock Show" IsVisible="{Binding !Locked}"/>
 							</Panel>
 						</Button>
-						<CheckBox Content="Use Custom Format" IsChecked="{Binding UseCustomFormat, Mode=TwoWay}" IsEnabled="{Binding !Locked}"/>
-						<CheckBox Content="Use DVD Order" IsChecked="{Binding UseDvdOrder, Mode=TwoWay}" IsEnabled="{Binding !Locked}" />
-						<CheckBox Content="Use Custom Destination" IsChecked="{Binding UseCustomDestination, Mode=TwoWay}" IsEnabled="{Binding !Locked}"/>
+						<CheckBox Content="Use Custom Format" IsChecked="{Binding UseCustomFormat, Mode=TwoWay}" ToolTip.Tip="Indicates whether to use a custom format with this show." IsEnabled="{Binding !Locked}"/>
+						<CheckBox Content="Use DVD Order" IsChecked="{Binding UseDvdOrder, Mode=TwoWay}" ToolTip.Tip="Indicates whether the show should use the DVD order for episodes." IsEnabled="{Binding !Locked}" />
+						<CheckBox Content="Use Custom Destination" IsChecked="{Binding UseCustomDestination, Mode=TwoWay}" ToolTip.Tip="Indicates whether the show is sorted into its own destination directory instead of the default one." IsEnabled="{Binding !Locked}"/>
 					</StackPanel>
 				</Border>
 
@@ -130,9 +130,9 @@
 				<StackPanel Spacing="5" IsVisible="{Binding UseCustomFormat}">
 					<TextBlock Text="Custom Format:" FontWeight="SemiBold"/>
 					<Grid ColumnDefinitions="*,Auto">
-						<TextBox Grid.Column="0" Text="{Binding CustomFormat, Mode=TwoWay}" Background="Transparent" Margin="0,0,8,0"/>
+						<TextBox Grid.Column="0" Text="{Binding CustomFormat, Mode=TwoWay}" ToolTip.Tip="The custom format to use for this show." Background="Transparent" Margin="0,0,8,0"/>
 						<Button Grid.Column="1" Content="Format Builder…"
-								Command="{Binding $parent[UserControl].DataContext.CustomFormatBuilderCommand}"
+								Command="{Binding $parent[UserControl].DataContext.CustomFormatBuilderCommand}" ToolTip.Tip="Builds the custom format from its tokens, with an example of the result."
 								IsEnabled="{Binding !Locked}"/>
 					</Grid>
 				</StackPanel>
@@ -149,7 +149,7 @@
 					<TextBlock Text="Alternate Names:" FontWeight="SemiBold"/>
 					<Grid ColumnDefinitions="*,50">
 						<Border Grid.Column="0" BorderBrush="LightGray" BorderThickness="1" CornerRadius="4" Padding="5">
-							<ListBox ItemsSource="{Binding AlternateNames}" SelectedItem="{Binding SelectedAlternateName}">
+							<ListBox ItemsSource="{Binding AlternateNames}" ToolTip.Tip="The alternate names that files of the show are also matched on." SelectedItem="{Binding SelectedAlternateName}">
 								<ListBox.ItemTemplate>
 									<DataTemplate>
 										<TextBlock Text="{Binding}" Margin="2"/>
@@ -168,18 +168,18 @@
 
 				<!-- Action Buttons -->
 				<StackPanel Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
-					<Button Content="Save Show"
+					<Button Content="Save Show" ToolTip.Tip="Saves any changes to the show&apos;s configuration."
 							Command="{Binding $parent[UserControl].DataContext.SaveShowCommand}"
 							Padding="20,10"/>
-					<Button Content="Delete Show"
+					<Button Content="Delete Show" ToolTip.Tip="Removes the show from TVSorter, after confirmation. Its files are not touched."
 							Command="{Binding $parent[UserControl].DataContext.DeleteCommand}"
 							Padding="20,10"	
 							IsEnabled="{Binding !Locked}"/>
-					<Button Content="Update Show from TVDB"
+					<Button Content="Update Show from TVDB" ToolTip.Tip="Updates the show&apos;s episode data."
 							Command="{Binding $parent[UserControl].DataContext.UpdateShowCommand}"
 							Padding="20,10"
 							IsEnabled="{Binding !Locked}"/>
-					<Button Content="Show Details"
+					<Button Content="Show Details" ToolTip.Tip="Lists the show&apos;s episodes per season with their air dates and file counts."
 							Command="{Binding $parent[UserControl].DataContext.ViewShowDetailsCommand}"
 							Padding="20,10">
 

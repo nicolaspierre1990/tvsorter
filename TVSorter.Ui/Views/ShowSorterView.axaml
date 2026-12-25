@@ -10,13 +10,13 @@
 			 x:DataType="vm:ShowSorterViewModel">
 	<Grid RowDefinitions="Auto, *">
 		<StackPanel Grid.Row="0" Orientation="Horizontal">
-			<Button Content="Scan Folders" Command="{Binding ScanFoldersCommand}" Margin="5"/>
-			<Button Content="Set Show" Command="{Binding SetShowCommand}" Margin="5"/>
-			<Button Content="Set Episode" Command="{Binding SetEpisodeCommand}" Margin="5"/>
-			<Button Content="Sort Shows" Command="{Binding SortShowsCommand}" Margin="5" />
-			<Button Content="Select All" Command="{Binding SelectAllCommand}" Margin="5" />
-			<Button Content="Unselect All" Command="{Binding UnselectAllCommand}" Margin="5" />
-			<Button Content="Delete Files" Command="{Binding DeleteFilesCommand}" Margin="5" />
+			<Button Content="Scan Folders" Command="{Binding ScanFoldersCommand}" ToolTip.Tip="Scans the source directory for episode files." Margin="5"/>
+			<Button Content="Set Show" Command="{Binding SetShowCommand}" ToolTip.Tip="Overrides the show of the checked files." Margin="5"/>
+			<Button Content="Set Episode" Command="{Binding SetEpisodeCommand}" ToolTip.Tip="Overrides the episode of the checked file. Exactly one file must be checked." Margin="5"/>
+			<Button Content="Sort Shows" Command="{Binding SortShowsCommand}" ToolTip.Tip="Moves the checked files to the destination directory, named with the output format." Margin="5" />
+			<Button Content="Select All" Command="{Binding SelectAllCommand}" ToolTip.Tip="Checks all the files." Margin="5" />
+			<Button Content="Unselect All" Command="{Binding UnselectAllCommand}" ToolTip.Tip="Unchecks all the files." Margin="5" />
+			<Button Content="Delete Files" Command="{Binding DeleteFilesCommand}" ToolTip.Tip="Sends the checked source files to the Recycle Bin, after confirmation. Use it for files that are duplicates of an episode you already have." Margin="5" />
 		</StackPanel>
 		<DataGrid Grid.Row="1" ItemsSource="{Binding FileResults}" CanUserResizeColumns="True"
 				  AutoGenerateColumns="False" CanUserSortColumns="True" Margin="5"

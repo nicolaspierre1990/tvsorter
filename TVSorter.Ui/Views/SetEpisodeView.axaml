@@ -15,11 +15,11 @@
 				   TextTrimming="CharacterEllipsis" Margin="0,0,0,8" />
 
 		<Label Content="Season:" Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" />
-		<ComboBox ItemsSource="{Binding Seasons}" SelectedItem="{Binding SelectedSeason}"
+		<ComboBox ItemsSource="{Binding Seasons}" SelectedItem="{Binding SelectedSeason}" ToolTip.Tip="The season of the episode. Season 0 holds the specials."
 				  Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,0,0,8" />
 
 		<Label Content="Episode:" Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" />
-		<ComboBox ItemsSource="{Binding Episodes}" SelectedItem="{Binding SelectedEpisode}"
+		<ComboBox ItemsSource="{Binding Episodes}" SelectedItem="{Binding SelectedEpisode}" ToolTip.Tip="The episode to set the file to."
 				  Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" Margin="0,0,0,8">
 			<ComboBox.ItemTemplate>
 				<DataTemplate x:DataType="vm:EpisodeChoice">

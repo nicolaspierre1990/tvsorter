@@ -10,7 +10,7 @@
 		<TextBlock Grid.Row="0" Grid.Column="0" Text="Show Name:" VerticalAlignment="Center" Margin="0,0,8,8"
 				   IsVisible="{Binding IsSearchVisible}"/>
 		<TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,0,8"
-				 Watermark="Enter show name"
+				 Watermark="Enter show name" ToolTip.Tip="The name of the show to search for on TheTVDB.com."
 				 Text="{Binding ShowName, Mode=TwoWay}"
 				 IsVisible="{Binding IsSearchVisible}">
 			<Interaction.Behaviors>
@@ -19,7 +19,7 @@
 				</KeyDownTrigger>
 			</Interaction.Behaviors>
 		</TextBox>
-		<Button Grid.Row="0" Grid.Column="2" Content="Search" Margin="8,0,0,8"
+		<Button Grid.Row="0" Grid.Column="2" Content="Search" ToolTip.Tip="Searches TheTVDB.com for the show." Margin="8,0,0,8"
 				Command="{Binding SearchCommand}" IsVisible="{Binding IsSearchVisible}" />
 
 		<!-- Results -->

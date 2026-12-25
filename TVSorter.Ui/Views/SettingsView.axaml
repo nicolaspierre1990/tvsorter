@@ -41,11 +41,11 @@
                                            Foreground="#0078D4"/>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBox Grid.Column="0"
-                                             Text="{Binding Settings.SourceDirectory}"
+                                             Text="{Binding Settings.SourceDirectory}" ToolTip.Tip="The source directory to search for TV Show files."
                                              Margin="0,0,8,0"/>
                                     <Button Grid.Column="1"
                                             Content="Browse…"
-                                            Command="{Binding BrowseSourceDirectoryCommand}"/>
+                                            Command="{Binding BrowseSourceDirectoryCommand}" ToolTip.Tip="Browse for the source directory."/>
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -64,14 +64,14 @@
                                     <ListBox Grid.Column="0"
                                              Height="110"
                                              ItemsSource="{Binding DestinationDirectories}"
-                                             SelectedItem="{Binding SelectedDestinationDirectory}"
+                                             SelectedItem="{Binding SelectedDestinationDirectory}" ToolTip.Tip="All the directories where TV Shows are stored. Only the default one will have TV moved to it but all will be used in Missing and Duplicate episode searches."
                                              Margin="0,0,8,0"/>
                                     <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Top">
                                         <Button Content="Add"
-                                                Command="{Binding AddDestinationDirectoryCommand}"
+                                                Command="{Binding AddDestinationDirectoryCommand}" ToolTip.Tip="Adds a destination directory."
                                                 Width="80"/>
                                         <Button Content="Remove"
-                                                Command="{Binding RemoveDestinationDirectoryCommand}"
+                                                Command="{Binding RemoveDestinationDirectoryCommand}" ToolTip.Tip="Removes the selected destination directory. The directory itself is not touched."
                                                 Width="80"/>
                                     </StackPanel>
                                 </Grid>
@@ -80,7 +80,7 @@
                                                FontSize="12"
                                                Foreground="#555555"/>
                                     <ComboBox ItemsSource="{Binding DestinationDirectories}"
-                                              SelectedItem="{Binding Settings.DefaultDestinationDirectory}"
+                                              SelectedItem="{Binding Settings.DefaultDestinationDirectory}" ToolTip.Tip="The destination directory that sorted files are moved to, unless their show has a custom destination."
                                               HorizontalAlignment="Stretch"/>
                                 </StackPanel>
                             </StackPanel>
@@ -100,14 +100,14 @@
                                     <ListBox Grid.Column="0"
                                              Height="110"
                                              ItemsSource="{Binding IgnoredDirectories}"
-                                             SelectedItem="{Binding SelectedIgnoredDirectory}"
+                                             SelectedItem="{Binding SelectedIgnoredDirectory}" ToolTip.Tip="Directories that are skipped when scanning."
                                              Margin="0,0,8,0"/>
                                     <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Top">
                                         <Button Content="Add"
-                                                Command="{Binding AddIgnoredDirectoryCommand}"
+                                                Command="{Binding AddIgnoredDirectoryCommand}" ToolTip.Tip="Adds a directory to skip when scanning."
                                                 Width="80"/>
                                         <Button Content="Remove"
-                                                Command="{Binding RemoveIgnoredDirectoryCommand}"
+                                                Command="{Binding RemoveIgnoredDirectoryCommand}" ToolTip.Tip="Removes the selected directory from the ignored directories."
                                                 Width="80"/>
                                     </StackPanel>
                                 </Grid>
@@ -137,14 +137,14 @@
                                     <ListBox Grid.Column="0"
                                              Height="110"
                                              ItemsSource="{Binding FileExtensions}"
-                                             SelectedItem="{Binding SelectedFileExtension}"
+                                             SelectedItem="{Binding SelectedFileExtension}" ToolTip.Tip="The file extensions that are searched."
                                              Margin="0,0,8,0"/>
                                     <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Top">
                                         <Button Content="Add"
-                                                Command="{Binding AddFileExtensionCommand}"
+                                                Command="{Binding AddFileExtensionCommand}" ToolTip.Tip="Adds a file extension to search for."
                                                 Width="80"/>
                                         <Button Content="Remove"
-                                                Command="{Binding RemoveFileExtensionCommand}"
+                                                Command="{Binding RemoveFileExtensionCommand}" ToolTip.Tip="Removes the selected file extension."
                                                 Width="80"/>
                                     </StackPanel>
                                 </Grid>
@@ -163,12 +163,12 @@
                                            Foreground="#0078D4"/>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBox Grid.Column="0"
-                                             Text="{Binding Settings.DefaultOutputFormat}"
+                                             Text="{Binding Settings.DefaultOutputFormat}" ToolTip.Tip="The formatting string used to set the output path for an episode. This setting can be overridden on a per show basis."
                                              Margin="0,0,8,0"
                                              Watermark="{}{FName}\Season {SNum(1)}\{SName(.)}.S{SNum(2)}E{ENum(2)}.{EName(.)}{Ext}"/>
                                     <Button Grid.Column="1"
                                             Content="Format Builder…"
-                                            Command="{Binding FormatBuilderCommand}"/>
+                                            Command="{Binding FormatBuilderCommand}" ToolTip.Tip="Builds the output format from its tokens, with an example of the result."/>
                                 </Grid>
                                 <TextBlock Text="Use format tokens like {FName}, {SNum}, {ENum}, {EName}, {Ext}."
                                            FontSize="11"
@@ -190,14 +190,14 @@
                                     <ListBox Grid.Column="0"
                                              Height="110"
                                              ItemsSource="{Binding OverwriteKeywords}"
-                                             SelectedItem="{Binding SelectedOverwriteKeyword}"
+                                             SelectedItem="{Binding SelectedOverwriteKeyword}" ToolTip.Tip="A file whose name contains one of these keywords, such as PROPER or REPACK, replaces the copy of its episode that is already at the destination."
                                              Margin="0,0,8,0"/>
                                     <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Top">
                                         <Button Content="Add"
-                                                Command="{Binding AddOverwriteKeywordCommand}"
+                                                Command="{Binding AddOverwriteKeywordCommand}" ToolTip.Tip="Adds an overwrite keyword."
                                                 Width="80"/>
                                         <Button Content="Remove"
-                                                Command="{Binding RemoveOverwriteKeywordCommand}"
+                                                Command="{Binding RemoveOverwriteKeywordCommand}" ToolTip.Tip="Removes the selected overwrite keyword."
                                                 Width="80"/>
                                     </StackPanel>
                                 </Grid>
@@ -227,14 +227,14 @@
                                 <ListBox Grid.Column="0"
                                          Height="200"
                                          ItemsSource="{Binding RegularExpressions}"
-                                         SelectedItem="{Binding SelectedRegularExpression}"
+                                         SelectedItem="{Binding SelectedRegularExpression}" ToolTip.Tip="The regular expressions used to find the season and episode in a file name. The first one that matches is used."
                                          Margin="0,0,8,0"/>
                                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Top">
                                     <Button Content="Add"
-                                            Command="{Binding AddRegularExpressionCommand}"
+                                            Command="{Binding AddRegularExpressionCommand}" ToolTip.Tip="Adds a regular expression."
                                             Width="80"/>
                                     <Button Content="Remove"
-                                            Command="{Binding RemoveRegularExpressionCommand}"
+                                            Command="{Binding RemoveRegularExpressionCommand}" ToolTip.Tip="Removes the selected regular expression."
                                             Width="80"/>
                                 </StackPanel>
                             </Grid>
@@ -257,22 +257,22 @@
                                        Foreground="#0078D4"
                                        Margin="0,0,0,8"/>
                             <CheckBox Content="Recurse Subdirectories"
-                                      IsChecked="{Binding Settings.RecurseSubdirectories}"
+                                      IsChecked="{Binding Settings.RecurseSubdirectories}" ToolTip.Tip="When selected, this option will search the subdirectories of the source directory as well."
                                       Padding="4"/>
                             <CheckBox Content="Delete Empty Subdirectories"
-                                      IsChecked="{Binding Settings.DeleteEmptySubdirectories}"
+                                      IsChecked="{Binding Settings.DeleteEmptySubdirectories}" ToolTip.Tip="When selected, this option will delete subdirectories of Source Directory after files have been moved out of them if this leaves the directory empty."
                                       Padding="4"/>
                             <CheckBox Content="Rename If Exists"
-                                      IsChecked="{Binding Settings.RenameIfExists}"
+                                      IsChecked="{Binding Settings.RenameIfExists}" ToolTip.Tip="When selected, this option will search the destination directory for the episode being processed and rename the copy there if it exists with a different name."
                                       Padding="4"/>
                             <CheckBox Content="Add Unmatched Shows"
-                                      IsChecked="{Binding Settings.AddUnmatchedShows}"
+                                      IsChecked="{Binding Settings.AddUnmatchedShows}" ToolTip.Tip="When selected, a file whose show is not known yet has its show looked up and added automatically."
                                       Padding="4"/>
                             <CheckBox Content="Unlock Matched Shows"
-                                      IsChecked="{Binding Settings.UnlockMatchedShows}"
+                                      IsChecked="{Binding Settings.UnlockMatchedShows}" ToolTip.Tip="When selected, this option will unlock any shows that are locked and update them if a match is found."
                                       Padding="4"/>
                             <CheckBox Content="Lock Shows With No Episodes"
-                                      IsChecked="{Binding Settings.LockShowsWithNoEpisodes}"
+                                      IsChecked="{Binding Settings.LockShowsWithNoEpisodes}" ToolTip.Tip="When selected, during an update, if the show hasn&apos;t had any new episodes for 3 weeks, the show will be locked and skipped in future updates."
                                       Padding="4"/>
                         </StackPanel>
                     </Border>
@@ -291,10 +291,10 @@
                         HorizontalAlignment="Right"
                         Spacing="8">
                 <Button Content="Revert"
-                        Command="{Binding RevertCommand}"
+                        Command="{Binding RevertCommand}" ToolTip.Tip="Reverts any unsaved changes to the settings."
                         Width="100"/>
                 <Button Content="Save"
-                        Command="{Binding SaveCommand}"
+                        Command="{Binding SaveCommand}" ToolTip.Tip="Saves the settings."
                         Width="100"/>
             </StackPanel>
         </Border>
