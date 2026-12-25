@@ -17,7 +17,7 @@
 
 .PARAMETER TvdbApiKey
     The TheTVDB API key that the installed application uses. It is not in the repository. Defaults
-    to the environment variable TVDB_API_KEY, which the release workflow sets from the GitHub
+    to the environment variable TVDB_API_KEY, which the release job sets from the GitHub
     secret of that name, and then to the key in src\TVSorter.Ui\appsettings.Local.json.
 
 .PARAMETER Clean

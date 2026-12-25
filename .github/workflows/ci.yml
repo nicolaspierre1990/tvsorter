@@ -1,9 +1,11 @@
 name: CI
 
-# Every push to a branch and every pull request. A tag runs the release workflow instead.
+# Every push to a branch and every pull request. A tag such as 2.1.0 also runs the release job,
+# which builds the installer of version 2.1.0 with build/pack.ps1.
 on:
   push:
     branches: ['**']
+    tags: ['[0-9]+.[0-9]+.[0-9]+*']
   pull_request:
 
 concurrency:
@@ -57,3 +59,44 @@ jobs:
           name: test-results
           path: TestResults
           if-no-files-found: ignore
+
+  release:
+    # Skipped unless the push is a tag. A tag that doesn't pass the tests gets no installer.
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build-and-test
+    runs-on: windows-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The TheTVDB API key is not in the repository. The installed application needs one, it
+      # comes from the repository secret TVDB_API_KEY.
+      - name: Build the installer
+        shell: pwsh
+        env:
+          TVDB_API_KEY: ${{ secrets.TVDB_API_KEY }}
+        run: ./build/pack.ps1 -Version '${{ github.ref_name }}' -Clean
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: TVSorter-${{ github.ref_name }}
+          path: artifacts/releases
+          if-no-files-found: error
+
+      # A draft: the installed copies only see the update once the release is published by hand.
+      - name: Create a draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create '${{ github.ref_name }}'
+          (Get-ChildItem artifacts/releases -File).FullName
+          --draft --verify-tag --generate-notes --title 'TVSorter ${{ github.ref_name }}'

@@ -30,7 +30,7 @@ takes it from, in this order:
 2. the environment variable `TVDB_API_KEY`,
 3. `src\TVSorter.Ui\appsettings.Local.json`, the file a developer keeps their own key in.
 
-Without a key the script stops. The release workflow sets the environment variable from the
+Without a key the script stops. The release job sets the environment variable from the
 repository secret `TVDB_API_KEY` (GitHub: Settings, Secrets and variables, Actions).
 
 The key is still inside the installer, in a readable file: the application needs it to talk to
@@ -62,7 +62,7 @@ An installed copy checks the GitHub releases of the repository in `updates:repos
 `appsettings.json` when it starts. If there is a newer version it asks before it downloads it and
 restarts. A copy that was not installed by the installer, such as a debug build, doesn't check.
 
-Push a tag such as `2.1.0`. The release workflow (`.github/workflows/release.yml`) runs the tests,
+Push a tag such as `2.1.0`. The release job of the CI workflow (`.github/workflows/ci.yml`) waits for the tests,
 runs `build\pack.ps1` for version 2.1.0 and creates a draft GitHub release with the files attached.
 Publish the draft to make it the update. The workflow builds full packages only, no delta against
 the previous version.
