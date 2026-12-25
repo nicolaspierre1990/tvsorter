@@ -82,6 +82,18 @@ public class TvdbHttpClientTests
         result.Links.Next.Should().Be("b");
     }
 
+    [Fact]
+    public async Task A_Stream_Is_The_Body_Of_The_Response()
+    {
+        handler.Respond(HttpStatusCode.OK, "the content");
+
+        await using var stream = await client.GetStreamAsync("banners/1.jpg", TestContext.Current.CancellationToken);
+
+        using var reader = new StreamReader(stream);
+        (await reader.ReadToEndAsync(TestContext.Current.CancellationToken)).Should().Be("the content");
+        handler.Request!.RequestUri.Should().Be(new Uri("https://api4.thetvdb.com/v4/banners/1.jpg"));
+    }
+
     private sealed class RecordingHandler : HttpMessageHandler
     {
         private HttpStatusCode status = HttpStatusCode.OK;

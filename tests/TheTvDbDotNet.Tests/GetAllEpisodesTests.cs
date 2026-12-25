@@ -50,6 +50,17 @@ public class GetAllEpisodesTests
     }
 
     [Fact]
+    public async Task A_First_Page_Without_Episodes_Gives_None()
+    {
+        series.GetEpisodesAsync(SeriesId, "0", Arg.Any<CancellationToken>())
+            .Returns(new SeriesEpisodes { Data = new SeriesEpisodesData { Episodes = null! } });
+
+        var episodes = await series.GetAllEpisodesAsync(SeriesId, cancellationToken: TestContext.Current.CancellationToken);
+
+        episodes.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task A_Response_Without_Links_Is_The_Last_Page()
     {
         series.GetEpisodesAsync(SeriesId, "0", Arg.Any<CancellationToken>())

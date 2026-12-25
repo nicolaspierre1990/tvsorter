@@ -26,6 +26,43 @@ public class AuthenticationTokenTests
         token.IsAuthenticated.Should().BeTrue();
         token.Token.Id.Should().Be("user");
         token.Token.ExpiryDateTime.Should().BeCloseTo(expiry.UtcDateTime, TimeSpan.FromSeconds(1));
+        token.Token.OriginalIssuedAtDateTime.Should().BeCloseTo(expiry.UtcDateTime.AddDays(-1), TimeSpan.FromSeconds(1));
+    }
+
+    /// <summary>
+    ///     The payload of a token is base64url without padding, so its length depends on the length of the
+    ///     id: every remainder that base64 can have must be read.
+    /// </summary>
+    [Theory]
+    [InlineData("a")]
+    [InlineData("ab")]
+    [InlineData("abc")]
+    public void A_Payload_Of_Any_Length_Is_Read(string id)
+    {
+        var token = new AuthenticationToken();
+
+        token.SetToken(TestTokens.Create(DateTimeOffset.UtcNow.AddHours(1), id));
+
+        token.Token.Id.Should().Be(id);
+    }
+
+    [Fact]
+    public void The_Three_Lengths_Of_Id_Give_The_Three_Lengths_Of_Payload()
+    {
+        // Guards the test above: if the payload changes, the ids must still give every remainder.
+        var remainders = new[] { "a", "ab", "abc" }
+            .Select(id => TestTokens.Create(DateTimeOffset.UtcNow, id).Split('.')[1].Length % 4);
+
+        remainders.Should().BeEquivalentTo([0, 2, 3]);
+    }
+
+    [Fact]
+    public void A_Payload_That_Is_Not_Base64_Is_Refused()
+    {
+        // Five characters: one more than a multiple of four, which base64 never is.
+        var setToken = () => new AuthenticationToken().SetToken("header.abcde.signature");
+
+        setToken.Should().Throw<FormatException>();
     }
 
     [Fact]
@@ -200,6 +237,23 @@ public class AuthenticatedTvdbHttpClientTests
 
         result.Should().Be("response");
         await authenticator.Received(1).AuthenticateIfNecessaryAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_Stream_Is_Requested_After_Authenticating()
+    {
+        var content = new MemoryStream([1, 2, 3]);
+        httpClient.GetStreamAsync("banners/1", Arg.Any<CancellationToken>()).Returns(content);
+
+        var result = await CreateClient().GetStreamAsync(new Request("banners/{id}", 1), TestContext.Current.CancellationToken);
+
+        result.Should().BeSameAs(content);
+        Received.InOrder(
+            () =>
+            {
+                authenticator.AuthenticateIfNecessaryAsync(Arg.Any<CancellationToken>());
+                httpClient.GetStreamAsync("banners/1", Arg.Any<CancellationToken>());
+            });
     }
 
     private AuthenticatedTvdbHttpClient CreateClient() => new(httpClient, authenticator);
