@@ -47,7 +47,13 @@ An installed copy checks the GitHub releases of the repository in `updates:repos
 `appsettings.json` when it starts. If there is a newer version it asks before it downloads it and
 restarts. A copy that was not installed by the installer, such as a debug build, doesn't check.
 
-1. Raise `<Version>` in `TVSorter.Ui.csproj`.
-2. Run `.\build\pack.ps1`. Keep the previous files in `artifacts\releases`, so a delta package is
-   made as well.
-3. Create a GitHub release tagged with the version and attach every file in `artifacts\releases`.
+Push a tag such as `v2.1.0`. The release workflow (`.github/workflows/release.yml`) runs the tests,
+runs `build\pack.ps1` for version 2.1.0 and creates a draft GitHub release with the files attached.
+Publish the draft to make it the update. The workflow builds full packages only, no delta against
+the previous version.
+
+By hand:
+
+1. Run `.\build\pack.ps1 -Version 2.1.0`. Keep the previous files in `artifacts\releases`, so a
+   delta package is made as well.
+2. Create a GitHub release tagged `v2.1.0` and attach every file in `artifacts\releases`.

@@ -1,0 +1,45 @@
+name: Release
+
+# A tag such as v2.1.0 builds the installer of version 2.1.0, with build/pack.ps1.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # A tag that doesn't pass the tests gets no installer.
+      - name: Test
+        run: dotnet test --configuration Release
+
+      - name: Build the installer
+        shell: pwsh
+        run: ./build/pack.ps1 -Version ('${{ github.ref_name }}' -replace '^v', '') -Clean
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: TVSorter-${{ github.ref_name }}
+          path: artifacts/releases
+          if-no-files-found: error
+
+      # A draft: the installed copies only see the update once the release is published by hand.
+      - name: Create a draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create '${{ github.ref_name }}'
+          (Get-ChildItem artifacts/releases -File).FullName
+          --draft --verify-tag --generate-notes --title 'TVSorter ${{ github.ref_name }}'

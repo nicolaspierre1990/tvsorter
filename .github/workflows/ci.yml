@@ -1,0 +1,56 @@
+name: CI
+
+# Every push to a branch and every pull request. A tag runs the release workflow instead.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    # Windows: the application and one of the test projects target it.
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore TVSorter.slnx
+
+      - name: Build
+        run: dotnet build TVSorter.slnx --configuration Release --no-restore
+
+      # The filters keep the report to the two libraries. One test project builds into the shared
+      # bin folder, without them everything in that folder is measured.
+      - name: Test with coverage
+        run: >
+          dotnet test --configuration Release --no-build
+          --coverlet --coverlet-output-format cobertura
+          --coverlet-include "[TVSorterLib]*" --coverlet-include "[TheTvdbDotNet]*"
+          --results-directory TestResults
+
+      - name: Coverage summary
+        if: always() && hashFiles('TestResults/**/coverage.cobertura*.xml') != ''
+        shell: pwsh
+        run: |
+          '## Coverage' >> $env:GITHUB_STEP_SUMMARY
+          ./build/coverage-summary.ps1 TestResults >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload the test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: ignore
