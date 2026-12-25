@@ -25,6 +25,8 @@
 		<PackageReference Include="Avalonia.Fonts.Inter" />
 		<PackageReference Include="AvaloniaUI.DiagnosticsSupport" />
 		<PackageReference Include="ReactiveUI.Avalonia" />
+		<!-- ReactiveUI.Avalonia 12.1.9 brings version 12.1.0, which fails at startup next to the ReactiveUI.Binding 12.2.0 of ReactiveUI 28.1. To remove when ReactiveUI.Avalonia catches up. -->
+		<PackageReference Include="ReactiveUI.Binding.Avalonia" />
 		<!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
 		<PackageReference Include="CommunityToolkit.Mvvm" />
 		<PackageReference Include="Microsoft.Extensions.Configuration" />
