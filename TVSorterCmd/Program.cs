@@ -1,147 +1,129 @@
-﻿//// --------------------------------------------------------------------------------------------------------------------
-//// <copyright company="TVSorter" file="Program.cs">
-////   2012 - Andrew Jackson
-//// </copyright>
-//// <summary>
-////   TVSorterCmd's program.
-//// </summary>
-//// --------------------------------------------------------------------------------------------------------------------
+﻿// --------------------------------------------------------------------------------------------------------------------
+// <copyright company="TVSorter" file="Program.cs">
+//   2025 - Andrew Jackson & Nicolas Pierre
+// </copyright>
+// <summary>
+//   TVSorterCmd's program.
+// </summary>
+// --------------------------------------------------------------------------------------------------------------------
 
-//using System;
-//using System.Diagnostics;
-//using System.Globalization;
-//using System.IO;
-//using System.Linq;
-//using System.Reflection;
-//using CommandLine;
-//using TVSorter.Files;
-//using TVSorter.Repostitory;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Spectre.Console;
+using Spectre.Console.Cli;
+using System.Reflection;
+using TheTvdbDotNet;
+using TVSorter.Cmd.Commands;
+using TVSorter.Cmd.Infrastructure;
 
-namespace TVSorter;
+namespace TVSorter.Cmd;
 
-//    /// <summary>
-//    ///     Entry point class for the TVSorter Command Line application.
-//    /// </summary>
+/// <summary>
+///     Entry point class for the TVSorter Command Line application.
+/// </summary>
 internal static class Program
 {
-    //        /// <summary>
-    //        ///     The program's entry point.
-    //        /// </summary>
-    //        /// <param name="args">
-    //        ///     The command line arguments.
-    //        /// </param>
-    public static void Main(string[] args)
+    /// <summary>
+    ///     The program's entry point.
+    /// </summary>
+    /// <param name="args">
+    ///     The command line arguments.
+    /// </param>
+    /// <returns>
+    ///     0 if the command succeeded.
+    /// </returns>
+    public static int Main(string[] args)
     {
+        // For the borders of the tables and the progress bar.
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+        // Only one instance at a time: two of them sorting the same files would get in each other's way.
+        using var mutex = new Mutex(true, "TVSorterCmd", out var isOnlyInstance);
+        if (!isOnlyInstance)
+        {
+            AnsiConsole.MarkupLine("[red]TVSorterCmd is already running.[/]");
+            return 1;
+        }
+
+        var app = new CommandApp(new TypeRegistrar(BuildServices()));
+        app.Configure(config =>
+        {
+            config.SetApplicationName("TVSorterCmd");
+            config.SetApplicationVersion(GetVersion());
+
+            // The services are only built, and the database opened, when a command runs.
+            config.SetInterceptor(new LogInterceptor());
+
+            config.AddCommand<ScanCommand>("scan")
+                .WithExample("scan")
+                .WithExample("scan", "--subdirectory", "Downloads");
+            config.AddCommand<MoveCommand>("move")
+                .WithExample("move");
+            config.AddCommand<CopyCommand>("copy")
+                .WithExample("copy");
+            config.AddCommand<UpdateCommand>("update")
+                .WithExample("update")
+                .WithExample("update", "\"Show Name\"");
+
+            config.SetExceptionHandler((exception, _) =>
+            {
+                // A mistake on the command line comes with an explanation of its own.
+                if (exception is CommandAppException { Pretty: { } explanation })
+                {
+                    AnsiConsole.Write(explanation);
+                }
+                else
+                {
+                    AnsiConsole.MarkupLine($"[red]Error: {Markup.Escape(exception.Message)}[/]");
+                }
+
+                return 1;
+            });
+        });
+
+        var exitCode = app.Run(args);
+
+        // A command that finished can still have failed on some files or shows, the library logs those.
+        return exitCode == 0 && ConsoleReporter.ErrorCount > 0 ? 1 : exitCode;
+    }
+
+    /// <summary>
+    ///     Registers the TheTVDB client and the library. The commands are added by Spectre.Console.Cli.
+    /// </summary>
+    private static ServiceCollection BuildServices()
+    {
+        // The settings file is next to the executable, wherever the command is run from.
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddEnvironmentVariables("DOTNET_")
+            .Build();
+
+        var apiKey = configuration.GetSection("tvdb").GetValue<string>("apiKey") ?? string.Empty;
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddTheTvdbDotNet(apiKey);
+        services.AddTvSorterLib();
+        return services;
+    }
+
+    private static string GetVersion()
+    {
+        var version = Assembly.GetExecutingAssembly()
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
+
+        // Without the commit hash that the build appends.
+        return version.Split('+')[0];
+    }
+
+    /// <summary>
+    ///     Starts writing the library's log to the console once a command is about to run,
+    ///     so help and version output stay free of it.
+    /// </summary>
+    private sealed class LogInterceptor : ICommandInterceptor
+    {
+        public void Intercept(CommandContext context, CommandSettings settings)
+            => ConsoleReporter.WriteLogToConsole(settings is LogSettings { Verbose: true });
     }
 }
-
-//            // If program already running, quit.
-//            if (Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Assembly.GetEntryAssembly().Location))
-//                    .Count() >
-//                1)
-//            {
-//                Process.GetCurrentProcess().Kill();
-//            }
-
-//            Logger.LogMessage += (sender, e) =>
-//            {
-//                if (e.Type == LogType.Error)
-//                {
-//                    Console.Error.WriteLine(e.LogMessage);
-//                }
-//                else
-//                {
-//                    Console.WriteLine(e.LogMessage);
-//                }
-//            };
-
-//            var options = new Options();
-//            if (!Parser.Default.ParseArgumentsStrict(args, options))
-//            {
-//                Environment.Exit(1);
-//            }
-
-//            var tvshowRepository = kernel.Get<ITvShowRepository>();
-//            var fileSearch = kernel.Get<IFileSearch>();
-
-//            if (options.UpdateAll)
-//            {
-//                var shows = tvshowRepository.GetTvShows().Where(x => !x.Locked).ToList();
-//                tvshowRepository.UpdateShows(shows);
-//            }
-
-//            if (options.UpdateShow != null)
-//            {
-//                var show = tvshowRepository.GetTvShows()
-//                    .FirstOrDefault(
-//                        x => x.Name.Equals(options.UpdateShow, StringComparison.InvariantCultureIgnoreCase));
-//                if (show != null)
-//                {
-//                    tvshowRepository.Update(show);
-//                }
-//                else
-//                {
-//                    Console.Error.WriteLine("Unrecognised show: " + options.UpdateShow);
-//                }
-//            }
-
-//            if (options.Copy || options.Move || options.Scan)
-//            {
-//                fileSearch.Search(null);
-//                foreach (var result in fileSearch.Results)
-//                {
-//                    result.Checked = true;
-//                }
-
-//                if (options.Copy)
-//                {
-//                    fileSearch.Copy();
-//                }
-//                else if (options.Move)
-//                {
-//                    fileSearch.Move();
-//                }
-//                else if (options.Scan)
-//                {
-//                    Console.WriteLine();
-//                    Console.WriteLine("* indicates incomplete match.\n");
-//                    Console.WriteLine(
-//                        "{0} {1} {2} {3} {4}",
-//                        "File Name".FormatLength(19),
-//                        "Show Name".FormatLength(19),
-//                        "Season".FormatLength(7),
-//                        "Episode".FormatLength(7),
-//                        "Episode Name".FormatLength(22));
-
-//                    foreach (var result in fileSearch.Results)
-//                    {
-//                        if (!result.Incomplete && result.Episode != null)
-//                        {
-//                            Console.WriteLine(
-//                                "{0} {1} {2} {3} {4}",
-//                                result.InputFile.Name.FormatLength(19),
-//                                result.ShowName.FormatLength(19),
-//                                result.Episode.SeasonNumber.ToString(CultureInfo.InvariantCulture).FormatLength(7),
-//                                result.Episode.EpisodeNumber.ToString(CultureInfo.InvariantCulture).FormatLength(7),
-//                                result.Episode.Name.FormatLength(22));
-//                        }
-//                        else
-//                        {
-//                            Console.WriteLine(
-//                                "* {0} {1} {2} {3} {4}",
-//                                result.InputFile.Name.FormatLength(17),
-//                                result.ShowName.FormatLength(20),
-//                                (result.Episode != null
-//                                    ? result.Episode.SeasonNumber.ToString(CultureInfo.InvariantCulture)
-//                                    : string.Empty).FormatLength(7),
-//                                (result.Episode != null
-//                                    ? result.Episode.EpisodeNumber.ToString(CultureInfo.InvariantCulture)
-//                                    : string.Empty).FormatLength(7),
-//                                (result.Episode != null ? result.Episode.Name : string.Empty).FormatLength(22));
-//                        }
-//                    }
-//                }
-//            }
-//        }
-//}
-//}

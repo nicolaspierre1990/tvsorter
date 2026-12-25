@@ -1,32 +1,37 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<Platform Condition=" '$(Platform)' == '' ">x86</Platform>
-		<ProductVersion>8.0.30703</ProductVersion>
 		<OutputType>Exe</OutputType>
-		<RootNamespace>TVSorter</RootNamespace>
-		<TargetFramework>net8.0</TargetFramework>
+		<RootNamespace>TVSorter.Cmd</RootNamespace>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
 		<AssemblyTitle>TVSorter</AssemblyTitle>
 		<Product>TVSorterCmd</Product>
 		<Copyright>Copyright © 2024</Copyright>
 		<Version>2.0.0-beta</Version>
-		<OutputPath>..\bin\</OutputPath>
-	</PropertyGroup>
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
-		<DebugType>full</DebugType>
-	</PropertyGroup>
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|AnyCPU'">
-		<DebugType>pdbonly</DebugType>
-	</PropertyGroup>
-	<PropertyGroup>
 		<ApplicationIcon>logo.ico</ApplicationIcon>
+		<!-- The same output folder as the other projects: the database and the settings are next to the executable. -->
+		<OutputPath>..\bin\</OutputPath>
+		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 	</PropertyGroup>
 	<ItemGroup>
-		<PackageReference Include="CommandLineParser" />
+		<PackageReference Include="Microsoft.Extensions.Configuration" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+		<PackageReference Include="Spectre.Console" />
+		<PackageReference Include="Spectre.Console.Cli" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\TVSorterLib\TVSorterLib.csproj" />
 	</ItemGroup>
 	<ItemGroup>
 		<Content Include="logo.ico" />
+		<!-- The settings file of the Avalonia app, which holds the TheTVDB API key. -->
+		<None Include="..\TVSorter.Ui\appsettings.json" Link="appsettings.json">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
 	</ItemGroup>
 </Project>
