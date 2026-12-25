@@ -92,9 +92,9 @@ public class AuthenticatorTests
         var token = new AuthenticationToken();
         token.SetToken(TestTokens.Create(DateTimeOffset.UtcNow.AddHours(1)));
 
-        await new Authenticator(httpClient, token, ApiKey).AuthenticateIfNecessaryAsync();
+        await new Authenticator(httpClient, token, ApiKey).AuthenticateIfNecessaryAsync(TestContext.Current.CancellationToken);
 
-        await httpClient.DidNotReceiveWithAnyArgs().PostResponseAsync<LoginResponse>(default!, default!, default);
+        await httpClient.DidNotReceiveWithAnyArgs().PostResponseAsync<LoginResponse>(default!, default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class AuthenticatorTests
         SetLoginResponse(jwt);
         var token = new AuthenticationToken();
 
-        await new Authenticator(httpClient, token, ApiKey).AuthenticateIfNecessaryAsync();
+        await new Authenticator(httpClient, token, ApiKey).AuthenticateIfNecessaryAsync(TestContext.Current.CancellationToken);
 
         await httpClient.Received(1).PostResponseAsync<LoginResponse>(
             "login",
@@ -121,9 +121,9 @@ public class AuthenticatorTests
         token.SetToken(TestTokens.Create(DateTimeOffset.UtcNow.AddHours(-1)));
         SetLoginResponse(TestTokens.Create(DateTimeOffset.UtcNow.AddHours(1)));
 
-        await new Authenticator(httpClient, token, ApiKey).AuthenticateIfNecessaryAsync();
+        await new Authenticator(httpClient, token, ApiKey).AuthenticateIfNecessaryAsync(TestContext.Current.CancellationToken);
 
-        await httpClient.ReceivedWithAnyArgs(1).PostResponseAsync<LoginResponse>(default!, default!, default);
+        await httpClient.ReceivedWithAnyArgs(1).PostResponseAsync<LoginResponse>(default!, default!, TestContext.Current.CancellationToken);
         token.IsAuthenticated.Should().BeTrue();
     }
 
@@ -153,7 +153,7 @@ public class AuthenticatedTvdbHttpClientTests
     {
         httpClient.GetResponseAsync<string>("series/1", Arg.Any<CancellationToken>()).Returns("response");
 
-        var result = await CreateClient().GetAsync<string>(new Request("series/{id}", 1));
+        var result = await CreateClient().GetAsync<string>(new Request("series/{id}", 1), cancellationToken: TestContext.Current.CancellationToken);
 
         result.Should().Be("response");
         Received.InOrder(
@@ -187,7 +187,7 @@ public class AuthenticatedTvdbHttpClientTests
         var get = () => CreateClient().GetAsync<string>(new Request("series/{id}", 1));
 
         await get.Should().ThrowAsync<Exception>();
-        await httpClient.DidNotReceiveWithAnyArgs().GetResponseAsync<string>(default!, default);
+        await httpClient.DidNotReceiveWithAnyArgs().GetResponseAsync<string>(default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public class AuthenticatedTvdbHttpClientTests
         var data = new object();
         httpClient.PostResponseAsync<string>("search", data, Arg.Any<CancellationToken>()).Returns("response");
 
-        var result = await CreateClient().PostAsync<string>(new Request("search"), data);
+        var result = await CreateClient().PostAsync<string>(new Request("search"), data, cancellationToken: TestContext.Current.CancellationToken);
 
         result.Should().Be("response");
         await authenticator.Received(1).AuthenticateIfNecessaryAsync(Arg.Any<CancellationToken>());

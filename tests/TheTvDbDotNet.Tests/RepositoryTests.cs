@@ -19,7 +19,7 @@ public class RepositoryTests
         var expected = new SeriesDataResponse();
         httpClient.GetAsync<SeriesDataResponse>(Arg.Any<Request>(), Arg.Any<CancellationToken>()).Returns(expected);
 
-        var result = await new TvdbSeriesRepository(httpClient).GetSeriesAsync(42);
+        var result = await new TvdbSeriesRepository(httpClient).GetSeriesAsync(42, cancellationToken: TestContext.Current.CancellationToken);
 
         result.Should().BeSameAs(expected);
         await httpClient.Received(1).GetAsync<SeriesDataResponse>(IsRequest("series/42"), Arg.Any<CancellationToken>());
@@ -28,7 +28,7 @@ public class RepositoryTests
     [Fact]
     public async Task GetEpisodes_Requests_The_Page()
     {
-        await new TvdbSeriesRepository(httpClient).GetEpisodesAsync(42, "3");
+        await new TvdbSeriesRepository(httpClient).GetEpisodesAsync(42, "3", cancellationToken: TestContext.Current.CancellationToken);
 
         await httpClient.Received(1)
             .GetAsync<SeriesEpisodes>(IsRequest("series/42/episodes/default?page=3"), Arg.Any<CancellationToken>());
@@ -37,7 +37,7 @@ public class RepositoryTests
     [Fact]
     public async Task GetEpisodes_Without_A_Page_Requests_No_Page()
     {
-        await new TvdbSeriesRepository(httpClient).GetEpisodesAsync(42);
+        await new TvdbSeriesRepository(httpClient).GetEpisodesAsync(42, cancellationToken: TestContext.Current.CancellationToken);
 
         await httpClient.Received(1)
             .GetAsync<SeriesEpisodes>(IsRequest("series/42/episodes/default"), Arg.Any<CancellationToken>());

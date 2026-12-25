@@ -18,7 +18,7 @@ public class GetAllEpisodesTests
     {
         SetPage(0, hasNext: false, 1, 2);
 
-        var episodes = await series.GetAllEpisodesAsync(SeriesId);
+        var episodes = await series.GetAllEpisodesAsync(SeriesId, cancellationToken: TestContext.Current.CancellationToken);
 
         episodes.Select(x => x.Id).Should().Equal(1, 2);
         await series.Received(1).GetEpisodesAsync(SeriesId, Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -31,7 +31,7 @@ public class GetAllEpisodesTests
         SetPage(1, hasNext: true, 3);
         SetPage(2, hasNext: false, 4, 5);
 
-        var episodes = await series.GetAllEpisodesAsync(SeriesId);
+        var episodes = await series.GetAllEpisodesAsync(SeriesId, cancellationToken: TestContext.Current.CancellationToken);
 
         episodes.Select(x => x.Id).Should().Equal(1, 2, 3, 4, 5);
         await series.Received(3).GetEpisodesAsync(SeriesId, Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -44,7 +44,7 @@ public class GetAllEpisodesTests
         series.GetEpisodesAsync(SeriesId, "1", Arg.Any<CancellationToken>())
             .Returns(new SeriesEpisodes { Data = new SeriesEpisodesData { Episodes = null! }, Links = new Links() });
 
-        var episodes = await series.GetAllEpisodesAsync(SeriesId);
+        var episodes = await series.GetAllEpisodesAsync(SeriesId, cancellationToken: TestContext.Current.CancellationToken);
 
         episodes.Select(x => x.Id).Should().Equal(1);
     }
@@ -55,7 +55,7 @@ public class GetAllEpisodesTests
         series.GetEpisodesAsync(SeriesId, "0", Arg.Any<CancellationToken>())
             .Returns(new SeriesEpisodes { Data = new SeriesEpisodesData { Episodes = [new BasicEpisode { Id = 7 }] } });
 
-        var episodes = await series.GetAllEpisodesAsync(SeriesId);
+        var episodes = await series.GetAllEpisodesAsync(SeriesId, cancellationToken: TestContext.Current.CancellationToken);
 
         episodes.Select(x => x.Id).Should().Equal(7);
     }

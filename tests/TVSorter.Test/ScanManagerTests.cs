@@ -128,7 +128,7 @@ public class ScanManagerTests : ManagerTestBase
         StorageProvider.When(x => x.SaveShowAsync(alpha, Arg.Any<CancellationToken>()))
             .Do(x => Assert.Contains("ShowName", x.Arg<TvShow>().AlternateNames));
 
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
 
         // There should be one result matching Delta Episode 1.
         results.Should().HaveCount(1, "There should be one result.");
@@ -162,7 +162,7 @@ public class ScanManagerTests : ManagerTestBase
         dataProvider.When(x => x.UpdateShowAsync(delta, Arg.Any<CancellationToken>())).Do(x => { delta.Episodes = [episode1]; });
 
         // Search the folder.
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
 
         // There should be one result matching Delta Episode 1.
         results.Should().HaveCount(1, "There should be one result.");
@@ -202,7 +202,7 @@ public class ScanManagerTests : ManagerTestBase
     {
         CreateTestFile(Root, "Alpha.S01E01-02.avi");
 
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
@@ -231,7 +231,7 @@ public class ScanManagerTests : ManagerTestBase
     {
         CreateTestFile(Root, "Alpha." + seasonEpisodeNumber + ".avi");
 
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
@@ -260,7 +260,7 @@ public class ScanManagerTests : ManagerTestBase
     {
         CreateTestFile(Root, showName + ".S01E01.avi");
 
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
@@ -275,7 +275,7 @@ public class ScanManagerTests : ManagerTestBase
         CreateTestFile(Root, "Alpha.avi");
         CreateTestFile(Root, "Alpha.S01E01.noext");
 
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(0, "There should be one result.");
     }
@@ -288,7 +288,7 @@ public class ScanManagerTests : ManagerTestBase
     {
         var sub = CreateTestDirectory(Root, "Sub");
         CreateTestFile(sub[0], "Alpha.S01E01.avi");
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
         results.Should().HaveCount(0, "There should be one result.");
     }
 
@@ -303,7 +303,7 @@ public class ScanManagerTests : ManagerTestBase
 
         StorageProvider.Settings.RecurseSubdirectories = true;
 
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
     }
@@ -333,7 +333,7 @@ public class ScanManagerTests : ManagerTestBase
             Arg.Any<CancellationToken>());
 
         // Refresh the file counts.
-        await scanManager.RefreshFileCountsAsync(new[] { Root });
+        await scanManager.RefreshFileCountsAsync(new[] { Root }, cancellationToken: TestContext.Current.CancellationToken);
 
         // Ensure that the call was made. If it was the delegate above will not have been run.
         await StorageProvider.Received(1).SaveShowsAsync(Arg.Any<IEnumerable<TvShow>>(), Arg.Any<CancellationToken>());
@@ -359,7 +359,7 @@ public class ScanManagerTests : ManagerTestBase
     {
         CreateTestFile(Root, "Alpha." + seasonEpisodeNumber + ".avi");
 
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
@@ -374,7 +374,7 @@ public class ScanManagerTests : ManagerTestBase
     {
         CreateTestFile(Root, "Alpha.S01E01.avi");
 
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
@@ -392,7 +392,7 @@ public class ScanManagerTests : ManagerTestBase
     {
         CreateTestFile(Root, "Alpha.S02E02.avi");
 
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1, "There should be one result.");
         scanManager.ResetShow(results[0], TestShows.First(x => x.Name == "Beta Show"));
@@ -408,7 +408,7 @@ public class ScanManagerTests : ManagerTestBase
     {
         CreateTestFile(Root, "Alpha.S02E02.avi");
 
-        var results = await scanManager.RefreshAsync(Root);
+        var results = await scanManager.RefreshAsync(Root, cancellationToken: TestContext.Current.CancellationToken);
 
         results.Should().HaveCount(1, "There should be one result.");
         scanManager.ResetShow(results[0], null);
@@ -432,7 +432,7 @@ public class ScanManagerTests : ManagerTestBase
         // Create the directories that will be searched.
         CreateTestDirectory(Root, "Alpha Folder", "Beta Folder", "Gamma Folder", "Delta Folder");
 
-        var results = await scanManager.SearchNewShowsAsync(new[] { Root });
+        var results = await scanManager.SearchNewShowsAsync(new[] { Root }, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert that dataProvider.SearchShow was not called for Alpha and Beta since they already exist in storage.
         await dataProvider.DidNotReceive().SearchShowAsync("Alpha Folder", Arg.Any<CancellationToken>());
@@ -443,7 +443,7 @@ public class ScanManagerTests : ManagerTestBase
         await dataProvider.Received(1).SearchShowAsync("Delta Folder", Arg.Any<CancellationToken>());
 
         // Ensure that there were only 2 calls in total.
-        await dataProvider.ReceivedWithAnyArgs(2).SearchShowAsync(default, default);
+        await dataProvider.ReceivedWithAnyArgs(2).SearchShowAsync(default, TestContext.Current.CancellationToken);
 
         // Ensure that the Gamma show was saved as there was only one result.
         await StorageProvider.Received(1).SaveShowAsync(gamma, Arg.Any<CancellationToken>());

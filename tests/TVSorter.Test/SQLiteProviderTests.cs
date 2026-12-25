@@ -40,21 +40,21 @@ public sealed class SQLiteProviderTests : IDisposable
         await using var repositoryContext = new TvSorterDbContext();
         var repository = new SettingsRepository(repositoryContext);
         var provider = new SQLiteProvider(providerContext, repository, NullLogger<SQLiteProvider>.Instance);
-        await provider.InitialiseAsync();
+        await provider.InitialiseAsync(TestContext.Current.CancellationToken);
 
         var changed = Settings.GetDefault();
         changed.SourceDirectory = @"X:\New Source";
         changed.RecurseSubdirectories = !provider.Settings.RecurseSubdirectories;
 
         await repository.SaveSettingsAsync(
-            new Setting { SettingName = Settings.SETTING_NAME, SettingValue = JsonSerializer.Serialize(changed) });
+            new Setting { SettingName = Settings.SETTING_NAME, SettingValue = JsonSerializer.Serialize(changed) }, cancellationToken: TestContext.Current.CancellationToken);
 
         provider.Settings.SourceDirectory.Should().Be(@"X:\New Source");
         provider.Settings.RecurseSubdirectories.Should().Be(changed.RecurseSubdirectories);
 
         // Saving through the provider afterwards must not bring the old settings back.
-        await provider.SaveSettingsAsync();
-        var stored = await repository.LoadSettingsAsync<Settings>(Settings.SETTING_NAME);
+        await provider.SaveSettingsAsync(TestContext.Current.CancellationToken);
+        var stored = await repository.LoadSettingsAsync<Settings>(Settings.SETTING_NAME, cancellationToken: TestContext.Current.CancellationToken);
         stored.SourceDirectory.Should().Be(@"X:\New Source");
     }
 }

@@ -25,7 +25,7 @@ public class TvdbHttpClientTests
     {
         handler.Respond(HttpStatusCode.OK, """{"data":[{"id":5,"lastUpdated":10},{"id":6,"lastUpdated":11}]}""");
 
-        var result = await client.GetResponseAsync<UpdateData>("updated/query?fromTime=1");
+        var result = await client.GetResponseAsync<UpdateData>("updated/query?fromTime=1", cancellationToken: TestContext.Current.CancellationToken);
 
         result.Data.Select(x => x.Id).Should().Equal(5, 6);
         handler.Request!.Method.Should().Be(HttpMethod.Get);
@@ -38,7 +38,7 @@ public class TvdbHttpClientTests
     {
         handler.Respond(HttpStatusCode.OK, """{"status":"success","data":{"token":"the-token"}}""");
 
-        var result = await client.PostResponseAsync<LoginResponse>("login", new LoginRequest { ApiKey = "key" });
+        var result = await client.PostResponseAsync<LoginResponse>("login", new LoginRequest { ApiKey = "key" }, cancellationToken: TestContext.Current.CancellationToken);
 
         result.Data.Token.Should().Be("the-token");
         handler.Request!.Method.Should().Be(HttpMethod.Post);
@@ -63,7 +63,7 @@ public class TvdbHttpClientTests
         handler.Respond(HttpStatusCode.OK, "{}");
         client.SetAuthorizationHeader("the-token");
 
-        await client.GetResponseAsync<UpdateData>("updated/query");
+        await client.GetResponseAsync<UpdateData>("updated/query", cancellationToken: TestContext.Current.CancellationToken);
 
         handler.Request!.Headers.Authorization!.Scheme.Should().Be("Bearer");
         handler.Request.Headers.Authorization.Parameter.Should().Be("the-token");
@@ -76,7 +76,7 @@ public class TvdbHttpClientTests
             HttpStatusCode.OK,
             """{"data":{"episodes":[{"id":1,"name":"Pilot","seasonNumber":1,"number":1,"aired":"2020-01-01"}]},"links":{"self":"a","next":"b"}}""");
 
-        var result = await client.GetResponseAsync<SeriesEpisodes>("series/1/episodes/default");
+        var result = await client.GetResponseAsync<SeriesEpisodes>("series/1/episodes/default", cancellationToken: TestContext.Current.CancellationToken);
 
         result.Data.Episodes.Should().ContainSingle().Which.Id.Should().Be(1);
         result.Links.Next.Should().Be("b");

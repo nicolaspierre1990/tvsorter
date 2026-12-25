@@ -63,13 +63,13 @@ public class FileManagerTests : ManagerTestBase
         episodeFile.Exists.Returns(true);
         Root.GetFile(Arg.Any<string>()).Returns(episodeFile);
 
-        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Move, Root);
+        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Move, Root, cancellationToken: TestContext.Current.CancellationToken);
 
         episodeFile.DidNotReceive().Delete();
         file.DidNotReceive().MoveTo(Arg.Any<string>());
         await StorageProvider.DidNotReceive().SaveEpisodeAsync(result.Episode, Arg.Any<CancellationToken>());
 
-        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Move, Root, overwrite: true);
+        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Move, Root, overwrite: true, cancellationToken: TestContext.Current.CancellationToken);
 
         episodeFile.Received(1).Delete();
         file.Received(1).MoveTo(episodeFile.FullName);
@@ -111,7 +111,7 @@ public class FileManagerTests : ManagerTestBase
                     return episodeFile;
                 });
 
-        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Copy, Root);
+        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Copy, Root, cancellationToken: TestContext.Current.CancellationToken);
 
         // Check that seasonOne has been created.
         seasonOne.Should().NotBeNull("The Season One folder should have been created.");
@@ -131,7 +131,7 @@ public class FileManagerTests : ManagerTestBase
         StorageProvider.ClearReceivedCalls();
 
         // Move the files
-        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Move, Root);
+        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Move, Root, cancellationToken: TestContext.Current.CancellationToken);
 
         // Should be one call to seasonOne Create since it should have been recreated.
         seasonOne.Received(1).Create();
