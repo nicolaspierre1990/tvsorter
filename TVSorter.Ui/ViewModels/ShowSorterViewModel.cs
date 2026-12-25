@@ -93,9 +93,46 @@ public class ShowSorterViewModel : ViewModelBase
 
     private async Task SetEpisodeAsync()
     {
-        // TODO: implement set episode logic for the single checked item
-        var item = FileResults.SingleOrDefault(x => x.IsChecked);
-        if (item == null) return;
+        var checkedItems = FileResults.Where(x => x.IsChecked).ToList();
+        if (checkedItems.Count != 1)
+        {
+            Logger.OnLogMessage(this, "Check exactly one file to set its episode.", LogType.Warning);
+            return;
+        }
+
+        var item = checkedItems[0];
+        var show = item.FileResult.Show;
+        if (show == null)
+        {
+            Logger.OnLogMessage(this, "Set the show of {0} before setting its episode.", LogType.Warning, item.FileResult.InputFile.Name);
+            return;
+        }
+
+        if (show.Episodes == null || show.Episodes.Count == 0)
+        {
+            Logger.OnLogMessage(this, "{0} has no episodes. Update the show first.", LogType.Warning, show.Name);
+            return;
+        }
+
+        var viewModel = new SetEpisodeViewModel(show, item.FileResult.Episode);
+        var task = App.ShowDialog(viewModel, "Set Episode");
+        if (task == null)
+        {
+            return;
+        }
+
+        await task;
+
+        var episode = viewModel.SelectedEpisode?.Episode;
+        if (!viewModel.Confirmed || episode == null)
+        {
+            return;
+        }
+
+        // Applies to the checked results of the file search, which is only this item.
+        _fileSearch.SetEpisode(episode.SeasonNumber, episode.EpisodeNumber);
+        item.DestinationPath = _fileResultManager.FormatOutputPath(item.FileResult);
+        item.Refresh();
     }
 
     private async Task SetShowAsync()

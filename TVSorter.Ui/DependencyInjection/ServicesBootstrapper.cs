@@ -93,6 +93,11 @@ public static class ServicesBootstrapper
         services.RegisterLazySingleton(() => new SelectShowViewModel(
             resolver.GetRequiredService<ILoggerFactory>().CreateLogger<SelectShowViewModel>(),
             resolver.GetRequiredService<ITvShowRepository>()), typeof(SelectShowViewModel));
+
+        services.RegisterLazySingleton(() => new MissingDuplicateEpisodeViewModel(
+            resolver.GetRequiredService<ILoggerFactory>().CreateLogger<MissingDuplicateEpisodeViewModel>(),
+            resolver.GetRequiredService<IStorageProvider>(),
+            resolver.GetRequiredService<IFileSearch>()), typeof(MissingDuplicateEpisodeViewModel));
         return services;
     }
 }

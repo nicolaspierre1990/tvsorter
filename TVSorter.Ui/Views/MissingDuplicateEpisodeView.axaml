@@ -1,8 +1,80 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="TVSorter.Ui.Views.MissingDuplicateEpisodeView">
-  Welcome to Avalonia!
+			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+			 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+			 xmlns:controls="clr-namespace:TVSorter.Ui.Controls"
+			 xmlns:vm="using:TVSorter.Ui.ViewModels"
+			 xmlns:models="using:TVSorter.Ui.Models"
+			 mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+			 x:Class="TVSorter.Ui.Views.MissingDuplicateEpisodeView"
+			 x:DataType="vm:MissingDuplicateEpisodeViewModel">
+	<Grid ColumnDefinitions="300,4,*" RowDefinitions="Auto,*">
+		<!-- Actions -->
+		<StackPanel Grid.Row="0" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" Margin="5">
+			<Button Content="Refresh Episode Counts"
+					Command="{Binding RefreshFileCountsCommand}"
+					ToolTip.Tip="Searches the destination directories for episodes and updates their file counts. This is used to determine the results of the missing and duplicate episode searches."/>
+			<Button Content="Display Missing Episodes"
+					Command="{Binding SearchMissingEpisodesCommand}"
+					ToolTip.Tip="Searches for missing episodes."/>
+			<Button Content="Display Duplicate Episodes"
+					Command="{Binding SearchDuplicateEpisodesCommand}"
+					ToolTip.Tip="Searches for duplicate episodes."/>
+		</StackPanel>
+
+		<!-- Results -->
+		<Grid Grid.Row="1" Grid.Column="0" RowDefinitions="Auto,*" Margin="5">
+			<TextBlock Grid.Row="0"
+					   Text="{Binding EpisodeCount, StringFormat='Number of Episodes: {0}'}"
+					   Foreground="#333333"
+					   Margin="0,0,0,5"/>
+			<Border Grid.Row="1" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4">
+				<TreeView ItemsSource="{Binding Shows}"
+						  ToolTip.Tip="Shows the results of the search">
+					<TreeView.ItemTemplate>
+						<TreeDataTemplate DataType="models:EpisodeTreeNode" ItemsSource="{Binding Children}">
+							<TextBlock Text="{Binding Title}" Foreground="#1A1A1A"/>
+						</TreeDataTemplate>
+					</TreeView.ItemTemplate>
+				</TreeView>
+			</Border>
+		</Grid>
+
+		<GridSplitter Grid.Row="1" Grid.Column="1" Background="Black" ResizeDirection="Columns"/>
+
+		<!-- Missing episode filters -->
+		<Border Grid.Row="1" Grid.Column="2"
+				Background="White"
+				BorderBrush="#E0E0E0"
+				BorderThickness="1"
+				CornerRadius="6"
+				Padding="16"
+				Margin="10,5,5,5"
+				HorizontalAlignment="Left"
+				VerticalAlignment="Top">
+			<StackPanel Spacing="4">
+				<TextBlock Text="Missing Episode Filters"
+						   FontWeight="SemiBold"
+						   Foreground="#0078D4"
+						   Margin="0,0,0,8"/>
+				<CheckBox Content="Hide not yet aired"
+						  IsChecked="{Binding HideNotYetAired}"
+						  ToolTip.Tip="Hides episodes from the results whose air date is in the future."/>
+				<CheckBox Content="Hide season 0 (Specials)"
+						  IsChecked="{Binding HideSeason0}"
+						  ToolTip.Tip="Hides episodes in season 0. These are generally specials."/>
+				<CheckBox Content="Hide episodes ending with (2)"
+						  IsChecked="{Binding HidePart2}"
+						  ToolTip.Tip="Hides episodes with a name ending in (2). It is possible these aren't missing, but the filename doesn't contain both episode numbers and so TVSorter isn't able to match it."/>
+				<CheckBox Content="Hide locked shows"
+						  IsChecked="{Binding HideLocked}"
+						  ToolTip.Tip="Hides the episodes from shows that are locked."/>
+				<CheckBox Content="Hide entire missing seasons"
+						  IsChecked="{Binding HideMissingSeasons}"
+						  ToolTip.Tip="Hides episodes where an entire season is missing. This can be useful for long running shows where you don't have the early seasons."/>
+			</StackPanel>
+		</Border>
+
+		<controls:Loader IsVisible="{Binding IsBusy}" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="3"/>
+	</Grid>
 </UserControl>

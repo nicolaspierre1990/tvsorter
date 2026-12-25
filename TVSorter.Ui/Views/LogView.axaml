@@ -1,9 +1,72 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="TVSorter.Ui.Views.LogView">
-  <ListBox HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ItemsSource="{Binding Log}">
-  </ListBox >
+			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+			 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+			 xmlns:vm="using:TVSorter.Ui.ViewModels"
+			 xmlns:models="using:TVSorter.Ui.Models"
+			 mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+			 x:Class="TVSorter.Ui.Views.LogView"
+			 x:DataType="vm:LogViewModel">
+	<UserControl.Styles>
+		<Style Selector="ListBox#LogList ListBoxItem">
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="MinHeight" Value="0"/>
+		</Style>
+		<Style Selector="Border.entry">
+			<Setter Property="Padding" Value="8,3"/>
+			<Setter Property="BorderBrush" Value="Transparent"/>
+			<Setter Property="BorderThickness" Value="3,0,0,0"/>
+		</Style>
+		<Style Selector="Border.entry.warning">
+			<Setter Property="Background" Value="#FFF8E1"/>
+			<Setter Property="BorderBrush" Value="#C77700"/>
+		</Style>
+		<Style Selector="Border.entry.error">
+			<Setter Property="Background" Value="#FDECEA"/>
+			<Setter Property="BorderBrush" Value="#C62828"/>
+		</Style>
+		<Style Selector="TextBlock.level">
+			<Setter Property="Foreground" Value="#666666"/>
+		</Style>
+		<Style Selector="Border.entry.warning TextBlock.level">
+			<Setter Property="Foreground" Value="#8A5300"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+		</Style>
+		<Style Selector="Border.entry.error TextBlock.level">
+			<Setter Property="Foreground" Value="#C62828"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+		</Style>
+	</UserControl.Styles>
+
+	<Grid RowDefinitions="Auto,*">
+		<StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12" Margin="5">
+			<Button Content="Clear" Command="{Binding ClearCommand}"
+					ToolTip.Tip="Removes all messages from this view. The log file is not affected."/>
+			<CheckBox Content="Info" IsChecked="{Binding ShowInfo}"/>
+			<CheckBox Content="Warnings" IsChecked="{Binding ShowWarnings}"/>
+			<CheckBox Content="Errors" IsChecked="{Binding ShowErrors}"/>
+			<CheckBox Content="Auto-scroll" IsChecked="{Binding AutoScroll}"
+					  ToolTip.Tip="Keeps the newest message in view."/>
+			<TextBlock Text="{Binding Summary}" Foreground="#666666" VerticalAlignment="Center"/>
+		</StackPanel>
+
+		<Border Grid.Row="1" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Margin="5">
+			<ListBox x:Name="LogList" ItemsSource="{Binding Entries}" SelectionMode="Multiple"
+					 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+				<ListBox.ItemTemplate>
+					<DataTemplate x:DataType="models:LogEntry">
+						<Border Classes="entry" Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}">
+							<Grid ColumnDefinitions="70,70,*">
+								<TextBlock Grid.Column="0" Text="{Binding Time, StringFormat='{}{0:HH:mm:ss}'}"
+										   Foreground="#666666"/>
+								<TextBlock Grid.Column="1" Classes="level" Text="{Binding Type}"/>
+								<TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap"
+										   Foreground="#1A1A1A"/>
+							</Grid>
+						</Border>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+			</ListBox>
+		</Border>
+	</Grid>
 </UserControl>
