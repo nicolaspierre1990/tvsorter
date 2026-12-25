@@ -204,7 +204,6 @@
 		<Menu Grid.Row="0">
 			<MenuItem Header="_File">
 				<MenuItem Header="_Add Shows..." Command="{Binding AddShowsCommand}"/>
-				<MenuItem Header="_Settings..." Command="{Binding OpenSettingsCommand}"/>
 				<Separator/>
 				<MenuItem Header="E_xit" Command="{Binding ExitCommand}"/>
 			</MenuItem>
