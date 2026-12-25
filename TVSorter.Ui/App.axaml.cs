@@ -5,7 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Splat;
+using Microsoft.Extensions.DependencyInjection;
 using TVSorter.Ui.ViewModels;
 using TVSorter.Ui.Views;
 
@@ -13,6 +13,24 @@ namespace TVSorter.Ui;
 
 public partial class App : Application
 {
+    /// <summary>
+    ///     Gets or sets the application's services, built in <see cref="Program" />.
+    ///     Null in the visual designer, which doesn't run it.
+    /// </summary>
+    public static IServiceProvider? Services { get; set; }
+
+    /// <summary>
+    ///     Gets a service, or null if it isn't registered or there are no services, as in the designer.
+    /// </summary>
+    public static T? GetService<T>() where T : class => Services?.GetService<T>();
+
+    /// <summary>
+    ///     Gets a service that must be registered.
+    /// </summary>
+    public static T GetRequiredService<T>() where T : notnull
+        => (Services ?? throw new InvalidOperationException("The application's services are not built yet."))
+            .GetRequiredService<T>();
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -33,8 +51,7 @@ public partial class App : Application
     {
         try
         {
-            // Resolve dependencies from Splat DI container
-            var splashViewModel = Locator.Current.GetService<SplashScreenViewModel>();
+            var splashViewModel = GetService<SplashScreenViewModel>();
             if (splashViewModel == null)
             {
                 throw new InvalidOperationException("SplashScreenViewModel is not registered in DI container");
@@ -56,7 +73,7 @@ public partial class App : Application
             // The log view model is the first subscriber to the library's log, which caches its
             // messages until then. Created now, the log holds everything, also when the Logs tab is
             // opened late and other subscribers, such as the busy overlay, have come and gone.
-            Locator.Current.GetService<LogViewModel>();
+            GetRequiredService<LogViewModel>();
 
             // Create main window
             var mainWindow = new MainWindow

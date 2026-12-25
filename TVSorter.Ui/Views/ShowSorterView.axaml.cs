@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Splat;
 using TVSorter.Ui.ViewModels;
 
 namespace TVSorter.Ui.Views;
@@ -9,7 +8,7 @@ public partial class ShowSorterView : UserControl
     public ShowSorterView()
     {
         InitializeComponent();
-        var viewModel = Locator.Current.GetService<ShowSorterViewModel>();
+        var viewModel = App.GetService<ShowSorterViewModel>();
         DataContext = viewModel;
 
         AttachedToVisualTree += async (s, e) =>

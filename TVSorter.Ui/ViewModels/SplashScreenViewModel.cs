@@ -3,7 +3,6 @@ using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
-using Splat;
 using TVSorter.Storage;
 
 namespace TVSorter.Ui.ViewModels;
@@ -93,7 +92,7 @@ public class SplashScreenViewModel : ViewModelBase
             _logger.LogInformation("Starting XML to SQL migration");
             
             // Resolve XMLToSQLMigration from DI container
-            var migration = Locator.Current.GetService<XMLToSQLMigration>();
+            var migration = App.GetService<XMLToSQLMigration>();
             if (migration == null)
             {
                 _logger.LogWarning("XMLToSQLMigration service not registered, skipping migration");

@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Splat;
 using TVSorter.Ui.ViewModels;
 
 namespace TVSorter.Ui.Views;
@@ -9,7 +8,7 @@ public partial class AddShowsDialogView : Window
     public AddShowsDialogView()
     {
         InitializeComponent();
-        var viewModel = Locator.Current.GetService<AddShowsDialogViewModel>();
+        var viewModel = App.GetService<AddShowsDialogViewModel>();
         DataContext = viewModel;
 
         AttachedToVisualTree += async (s, e) =>

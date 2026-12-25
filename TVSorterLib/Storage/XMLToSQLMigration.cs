@@ -14,10 +14,10 @@ public class XMLToSQLMigration
 
     public event EventHandler<MigrationPartCompletedEventArgs> MigrationPartCompleted;
 
-    public XMLToSQLMigration()
+    public XMLToSQLMigration(TvSorterDbContext dataContext, IStorageProvider storageProvider)
     {
-        _dataContext = CompositionRoot.Get<TvSorterDbContext>();
-        _storageProvider = CompositionRoot.Get<IStorageProvider>();
+        _dataContext = dataContext;
+        _storageProvider = storageProvider;
     }
 
     public async Task MigrateToSqlAsync()

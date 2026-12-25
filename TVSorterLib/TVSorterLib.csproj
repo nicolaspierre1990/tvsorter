@@ -23,6 +23,7 @@
 		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
 		<PackageReference Include="Ninject" />
 		<PackageReference Include="Ninject.Extensions.Interception" />
 		<PackageReference Include="Ninject.Extensions.Interception.DynamicProxy" />

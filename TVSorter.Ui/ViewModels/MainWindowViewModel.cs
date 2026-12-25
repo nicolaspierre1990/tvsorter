@@ -1,10 +1,8 @@
 ﻿using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Primitives;
-using Splat;
 using System;
 using System.Threading.Tasks;
-using TVSorter.Ui.Extensions;
 
 namespace TVSorter.Ui.ViewModels;
 
@@ -83,7 +81,7 @@ public class MainWindowViewModel : ViewModelBase
 
     private async Task OpenAddShowsDialogAsync()
     {
-        var task = App.ShowDialog(Locator.Current.GetRequiredService<AddShowsDialogViewModel>(), AddShowsDialogViewModel.DialogTitle);
+        var task = App.ShowDialog(App.GetRequiredService<AddShowsDialogViewModel>(), AddShowsDialogViewModel.DialogTitle);
         if(task != null)
         {
             await task;

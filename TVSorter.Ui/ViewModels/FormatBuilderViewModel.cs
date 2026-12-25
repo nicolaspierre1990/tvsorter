@@ -1,5 +1,4 @@
 using ReactiveUI;
-using Splat;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +6,6 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using TVSorter.Files;
 using TVSorter.Model;
-using TVSorter.Ui.Extensions;
 
 namespace TVSorter.Ui.ViewModels;
 
@@ -135,7 +133,7 @@ public class FormatBuilderViewModel : ViewModelBase
     {
         var viewModel = new FormatBuilderViewModel(
             currentFormat,
-            Locator.Current.GetRequiredService<IFileResultManager>());
+            App.GetRequiredService<IFileResultManager>());
         var task = App.ShowDialog(viewModel, "Format Builder");
         if (task == null)
         {

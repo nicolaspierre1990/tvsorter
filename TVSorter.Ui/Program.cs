@@ -1,17 +1,21 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI.Avalonia;
 using Serilog;
-using Splat;
 using System;
 using System.IO;
 using System.Reflection;
+using TheTvdbDotNet;
 using TVSorter.Ui.DependencyInjection;
 
 namespace TVSorter.Ui;
 
 internal class Program
 {
+    private static readonly string LogFolder = Path.Combine(Environment.CurrentDirectory, "logs");
+
     // Initialization code. Don't use any Avalonia, third-party APIs or any
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
@@ -19,15 +23,18 @@ internal class Program
     public static void Main(string[] args)
     {
         var logger = new LoggerConfiguration()
-            .WriteTo.File(Path.Combine(LoggingBootstrapper.LogFolder, "application-log-.txt"), rollingInterval: RollingInterval.Day)
+            .WriteTo.File(Path.Combine(LogFolder, "application-log-.txt"), rollingInterval: RollingInterval.Day)
+            .Enrich.FromLogContext()
+            .Enrich.WithMachineName()
+            .Enrich.WithThreadId()
             .CreateLogger();
 
         try
         {
             logger.Verbose("Starting TVSorter application {version}", Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0.0");
 
-
-            RegisterDependencies(Locator.CurrentMutable, Locator.Current);
+            using var services = BuildServices(logger);
+            App.Services = services;
 
             BuildAvaloniaApp()
                 .StartWithClassicDesktopLifetime(args, ShutdownMode.OnMainWindowClose);
@@ -36,13 +43,35 @@ internal class Program
         {
             logger.Fatal(ex, "Application terminated unexpectedly: {Error}", ex.Message);
         }
+        finally
+        {
+            logger.Dispose();
+        }
     }
 
-    private static void RegisterDependencies(IMutableDependencyResolver services, IReadonlyDependencyResolver resolver)
+    /// <summary>
+    ///     Builds the application's services: configuration, logging, the TheTVDB client, the library
+    ///     and the view models.
+    /// </summary>
+    private static ServiceProvider BuildServices(ILogger logger)
     {
-        ConfigurationBootstrapper.RegisterConfiguration(services, resolver);
-        LoggingBootstrapper.RegisterLogging(services, resolver);
-        ServicesBootstrapper.RegisterServices(services, resolver);
+        IConfiguration configuration = new ConfigurationBuilder()
+            .SetBasePath(Environment.CurrentDirectory)
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+            .AddEnvironmentVariables("DOTNET_")
+            .Build();
+
+        var apiKey = configuration.GetSection("tvdb").GetValue<string>("apiKey") ?? string.Empty;
+
+        var services = new ServiceCollection();
+        services.AddSingleton(configuration);
+        services.AddAppLogging(logger);
+        services.AddTheTvdbDotNet(apiKey);
+        services.AddTvSorterLib();
+        services.AddViewModels();
+
+        // Validated now, so a service that can't be created fails at startup rather than on first use.
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

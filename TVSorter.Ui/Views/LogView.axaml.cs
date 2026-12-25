@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
-using Splat;
 using TVSorter.Ui.Models;
 using TVSorter.Ui.ViewModels;
 
@@ -13,7 +12,7 @@ public partial class LogView : UserControl
     public LogView()
     {
         InitializeComponent();
-        _viewModel = Locator.Current.GetService<LogViewModel>();
+        _viewModel = App.GetService<LogViewModel>();
         DataContext = _viewModel;
 
         AttachedToVisualTree += async (s, e) =>

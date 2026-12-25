@@ -9,10 +9,8 @@ using System.Windows.Input;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
-using Splat;
 using TVSorter.Model;
 using TVSorter.Repostitory;
-using TVSorter.Ui.Extensions;
 
 namespace TVSorter.Ui.ViewModels;
 
@@ -303,7 +301,7 @@ public class ShowsViewModel : ViewModelBase
                 }
                 else if (result.Count > 1)
                 {
-                    var selectionViewModel = Locator.Current.GetRequiredService<AddShowsDialogViewModel>();
+                    var selectionViewModel = App.GetRequiredService<AddShowsDialogViewModel>();
                     selectionViewModel.PrepareForSelection(result);
 
                     var dialogTask = App.ShowDialog(selectionViewModel, $"Select matching show for {showDirectoryName}");
@@ -349,7 +347,7 @@ public class ShowsViewModel : ViewModelBase
         if (SelectedShow == null)
             return;
         
-        var viewModel = Locator.Current.GetRequiredService<ShowDetailDialogViewModel>();
+        var viewModel = App.GetRequiredService<ShowDetailDialogViewModel>();
         viewModel.SetShow(SelectedShow);
 
         var dialogTask = App.ShowDialog(viewModel, string.Format(ShowDetailDialogViewModel.DialogTitle, SelectedShow.Name));
@@ -445,7 +443,7 @@ public class ShowsViewModel : ViewModelBase
 
     private async Task ExecuteAddShowAsync()
     {
-        var dialogTask = App.ShowDialog(Locator.Current.GetRequiredService<AddShowsDialogViewModel>(), AddShowsDialogViewModel.DialogTitle);
+        var dialogTask = App.ShowDialog(App.GetRequiredService<AddShowsDialogViewModel>(), AddShowsDialogViewModel.DialogTitle);
 
         if(dialogTask != null)
         {

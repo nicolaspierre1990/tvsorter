@@ -1,6 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
 using ReactiveUI;
-using Splat;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -12,7 +11,6 @@ using System.Windows.Input;
 using TVSorter.Files;
 using TVSorter.Model;
 using TVSorter.Repostitory;
-using TVSorter.Ui.Extensions;
 using TVSorter.Ui.Models;
 using TVSorter.Ui.Services;
 
@@ -262,7 +260,7 @@ public class ShowSorterViewModel : ViewModelBase
 
     private async Task SetShowAsync()
     {
-        var viewModel = Locator.Current.GetRequiredService<SelectShowViewModel>();
+        var viewModel = App.GetRequiredService<SelectShowViewModel>();
         await viewModel.PrepareAsync();
 
         try
