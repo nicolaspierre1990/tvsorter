@@ -6,14 +6,21 @@
 .PARAMETER ResultsDirectory
     The folder with the coverage.cobertura.*.xml files.
 
+.PARAMETER MinimumLineCoverage
+    The line coverage, in percent, that each assembly must have. The script fails when one has less.
+    0, the default, checks nothing.
+
 .EXAMPLE
     dotnet test --coverlet --coverlet-output-format cobertura --results-directory TestResults
-    .\build\coverage-summary.ps1 TestResults
+    .\build\coverage-summary.ps1 TestResults -MinimumLineCoverage 80
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [string]$ResultsDirectory
+    [string]$ResultsDirectory,
+
+    [ValidateRange(0, 100)]
+    [double]$MinimumLineCoverage = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,7 +46,18 @@ $packages = foreach ($report in $reports) {
 
 '| Assembly | Lines | Branches |'
 '| --- | ---: | ---: |'
+$tooLow = @()
 foreach ($group in $packages | Group-Object Name | Sort-Object Name) {
     $best = $group.Group | Sort-Object Lines -Descending | Select-Object -First 1
     '| {0} | {1} | {2} |' -f $best.Name, $best.Lines.ToString('P1', $culture), $best.Branches.ToString('P1', $culture)
+
+    if ($best.Lines * 100 -lt $MinimumLineCoverage) {
+        $tooLow += '{0} ({1})' -f $best.Name, $best.Lines.ToString('P1', $culture)
+    }
+}
+
+if ($tooLow.Count -gt 0) {
+    ''
+    "Line coverage is below $MinimumLineCoverage % for: $($tooLow -join ', ')."
+    exit 1
 }

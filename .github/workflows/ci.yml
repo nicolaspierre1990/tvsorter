@@ -40,12 +40,13 @@ jobs:
           --coverlet-include "[TVSorterLib]*" --coverlet-include "[TheTvdbDotNet]*"
           --results-directory TestResults
 
+      # Fails the build when a library has less than 80 % of its lines covered.
       - name: Coverage summary
         if: always() && hashFiles('TestResults/**/coverage.cobertura*.xml') != ''
         shell: pwsh
         run: |
           '## Coverage' >> $env:GITHUB_STEP_SUMMARY
-          ./build/coverage-summary.ps1 TestResults >> $env:GITHUB_STEP_SUMMARY
+          ./build/coverage-summary.ps1 TestResults -MinimumLineCoverage 80 | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
 
       - name: Upload the test results
         if: always()
