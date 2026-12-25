@@ -8,17 +8,28 @@ using System.Threading;
 using System.Threading.Tasks;
 using TVSorter.Data;
 using TVSorter.Model;
+using TVSorter.Repository;
 
 namespace TVSorter.Storage;
 
 /// <summary>
 ///     Stores the shows, the episodes and the settings in the SQLite database.
 /// </summary>
-public class SQLiteProvider(TvSorterDbContext dbContext, ILogger<SQLiteProvider> logger) : IStorageProvider
+public class SQLiteProvider : IStorageProvider
 {
-    private readonly TvSorterDbContext dbContext = dbContext;
+    private readonly TvSorterDbContext dbContext;
 
-    private readonly ILogger<SQLiteProvider> logger = logger;
+    private readonly ILogger<SQLiteProvider> logger;
+
+    public SQLiteProvider(TvSorterDbContext dbContext, ISettingsRepository settingsRepository, ILogger<SQLiteProvider> logger)
+    {
+        this.dbContext = dbContext;
+        this.logger = logger;
+
+        // The settings are also saved through the repository, by the settings view. That must reach
+        // the settings here, which are the ones a scan and a sort work with.
+        settingsRepository.SettingsUpdated += OnSettingsUpdated;
+    }
 
     /// <inheritdoc />
     public Settings Settings { get; private set; }
@@ -173,6 +184,25 @@ public class SQLiteProvider(TvSorterDbContext dbContext, ILogger<SQLiteProvider>
     {
         var shows = await LoadTvShowsAsync(cancellationToken);
         return shows.SelectMany(x => x.Episodes).Where(x => fileCountSelector(x.FileCount)).ToList();
+    }
+
+    /// <summary>
+    ///     Takes over settings that were saved through the settings repository. From the saved value
+    ///     itself: the repository has a context of its own, the one here would still return what it
+    ///     loaded before.
+    /// </summary>
+    private void OnSettingsUpdated(object sender, SettingsEventArgs e)
+    {
+        switch (e.Settings.SettingName)
+        {
+            case Settings.SETTING_NAME:
+                Settings = JsonSerializer.Deserialize<Settings>(e.Settings.SettingValue);
+                logger.LogDebug("Settings changed, the new ones are in use");
+                break;
+            case MissingEpisodeSettings.SETTING_NAME:
+                MissingEpisodeSettings = JsonSerializer.Deserialize<MissingEpisodeSettings>(e.Settings.SettingValue);
+                break;
+        }
     }
 
     private void OnTvShowAdded(TvShow show)
