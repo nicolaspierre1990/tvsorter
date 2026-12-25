@@ -100,8 +100,11 @@ public class TvdbV2(ITvdbSeries series, ITvdbSearch search, ITvdbUpdate update, 
             updateIds = shows.Select(x => x.TvdbId).ToList();
         }
 
+        var updated = 0;
         foreach (var show in shows)
         {
+            TaskProgress.Report(this, updated++, shows.Count, show.Name);
+
             // Skip the show if it isn't in the updateIds list.
             if (!updateIds.Contains(show.TvdbId))
             {
@@ -115,6 +118,8 @@ public class TvdbV2(ITvdbSeries series, ITvdbSearch search, ITvdbUpdate update, 
                 await UpdateShowAsync(show, cancellationToken);
             }
         }
+
+        TaskProgress.Report(this, shows.Count, shows.Count);
 
         return shows;
     }

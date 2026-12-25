@@ -4,12 +4,28 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="TVSorter.Ui.Controls.Loader">
+	<!-- The busy overlay of a view. It binds to the busy and progress properties of ViewModelBase,
+	     the data context it inherits from the view it is placed in. -->
 	<Grid Background="#80000000"
 			HorizontalAlignment="Stretch"
 			VerticalAlignment="Stretch">
-		<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-			<ProgressBar IsIndeterminate="True" Width="200" Height="20"/>
-			<TextBlock Text="Loading..." Foreground="White" Margin="10" FontSize="18"/>
-		</StackPanel>
+		<Border Background="White" CornerRadius="8" Padding="24,20" Width="520"
+				HorizontalAlignment="Center" VerticalAlignment="Center"
+				BoxShadow="0 4 16 0 #40000000">
+			<StackPanel Spacing="10">
+				<Grid ColumnDefinitions="*,Auto">
+					<TextBlock Grid.Column="0" Text="{Binding BusyTitle}" FontSize="16" FontWeight="SemiBold"
+							   Foreground="#1A1A1A" TextTrimming="CharacterEllipsis"/>
+					<TextBlock Grid.Column="1" Text="{Binding ProgressText}" Foreground="#666666"
+							   VerticalAlignment="Center" Margin="12,0,0,0"/>
+				</Grid>
+				<ProgressBar IsIndeterminate="{Binding IsProgressIndeterminate}"
+							 Minimum="0" Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}"
+							 Height="8" MinHeight="8" CornerRadius="4" HorizontalAlignment="Stretch"/>
+				<!-- The item being worked on, or the latest log message. One line, so the card doesn't jump. -->
+				<TextBlock Text="{Binding BusyDetail}" Foreground="#666666" FontSize="12" Height="16"
+						   TextTrimming="CharacterEllipsis"/>
+			</StackPanel>
+		</Border>
 	</Grid>
 </UserControl>

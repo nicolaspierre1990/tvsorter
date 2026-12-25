@@ -208,7 +208,7 @@ public class ShowsViewModel : ViewModelBase
 
     private async Task ExecuteUpdateAllAsync()
     {
-        SetIsBusy(true);
+        SetIsBusy(true, "Updating all shows");
         try
         {
             _logger.LogInformation("Starting update all shows operation");
@@ -271,7 +271,7 @@ public class ShowsViewModel : ViewModelBase
 
     private async Task ExecuteImportShowsAsync()
     {
-        SetIsBusy(true);
+        SetIsBusy(true, "Importing shows");
 
         try
         {
@@ -279,9 +279,11 @@ public class ShowsViewModel : ViewModelBase
 
             var shows = Directory.GetDirectories(_sorterSettings.DefaultDestinationDirectory);
 
+            var imported = 0;
             foreach (var show in shows)
             {
                 var showDirectoryName = PathExtensions.GetLastPathSegment(show);
+                ReportProgress(imported++, shows.Length, showDirectoryName);
                 var result = await _showRepository.SearchShowAsync(showDirectoryName);
 
                 if(_allShows.Any(x => x.Name.Equals(showDirectoryName, StringComparison.OrdinalIgnoreCase)))
@@ -396,7 +398,7 @@ public class ShowsViewModel : ViewModelBase
         if (SelectedShow == null || SelectedShow.Locked)
             return;
 
-        SetIsBusy(true);
+        SetIsBusy(true, $"Updating {SelectedShow.Name}");
         try
         {
             _logger.LogInformation("Updating show from TVDB: {ShowName} (ID: {TvdbId})", 

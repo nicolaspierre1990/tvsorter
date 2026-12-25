@@ -68,6 +68,16 @@ public class ScanManager : IScanManager
     private List<TvShow> updatedShows;
 
     /// <summary>
+    ///     Whether the scan under way reports its progress, and how far it is.
+    ///     The unit is a directory directly below a scanned root, typically a show's folder.
+    /// </summary>
+    private bool reportProgress;
+
+    private int progressCurrent;
+
+    private int progressTotal;
+
+    /// <summary>
     ///     Initialises a new instance of the <see cref="ScanManager" /> class.
     /// </summary>
     /// <param name="storageProvider">
@@ -211,6 +221,7 @@ public class ScanManager : IScanManager
     {
         unsuccessfulMatches = [];
         updatedShows = [];
+        reportProgress = false;
         return ProcessDirectory(destination, false, true);
     }
 
@@ -227,7 +238,15 @@ public class ScanManager : IScanManager
     {
         unsuccessfulMatches = [];
         updatedShows = [];
-        return ProcessDirectory(directoryInfo).ToList();
+        BeginProgress([directoryInfo], settings.RecurseSubdirectories);
+        try
+        {
+            return ProcessDirectory(directoryInfo).ToList();
+        }
+        finally
+        {
+            reportProgress = false;
+        }
     }
 
     /// <summary>
@@ -243,8 +262,22 @@ public class ScanManager : IScanManager
         refreshingFileCounts = true;
 
         // Search all the destination directories for positive matches.
+        var roots = directories.ToList();
+        BeginProgress(roots, true);
+
         // Materialised once: the scan is lazy, enumerating it again would scan the directories again.
-        var files = directories.SelectMany(dir => ProcessDirectory(dir, true)).ToList();
+        List<FileResult> files;
+        try
+        {
+            files = roots.SelectMany(dir => ProcessDirectory(dir, true)).ToList();
+        }
+        finally
+        {
+            reportProgress = false;
+        }
+
+        // What follows has no steps to count.
+        TaskProgress.Report(this, 0, 0, "Updating file counts");
         var matchedFiles = files.Where(x => !x.Incomplete).ToList();
         var unmatchedFiles = files.Where(x => x.Incomplete).ToList();
 
@@ -297,6 +330,45 @@ public class ScanManager : IScanManager
     /// <returns>
     ///     The collection of matches.
     /// </returns>
+    /// <summary>
+    ///     Starts reporting the progress of a scan of the specified roots.
+    /// </summary>
+    /// <param name="roots">
+    ///     The directories that are scanned.
+    /// </param>
+    /// <param name="recurse">
+    ///     Whether their subdirectories are scanned. If not there are no steps to count.
+    /// </param>
+    private void BeginProgress(IEnumerable<IDirectoryInfo> roots, bool recurse)
+    {
+        progressCurrent = 0;
+        progressTotal = recurse ? roots.Sum(CountSubdirectories) : 0;
+        reportProgress = true;
+        TaskProgress.Report(this, 0, progressTotal);
+    }
+
+    private int CountSubdirectories(IDirectoryInfo directory)
+    {
+        try
+        {
+            return GetSubdirectories(directory).Length;
+        }
+        catch (Exception)
+        {
+            // The scan itself reports a directory it can't read, the progress just can't count it.
+            return 0;
+        }
+    }
+
+    /// <summary>
+    ///     Gets the subdirectories of a directory that a scan goes into.
+    /// </summary>
+    private IDirectoryInfo[] GetSubdirectories(IDirectoryInfo directory) => directory.GetDirectories()
+        .Where(
+            d => !d.DirectoryAttributes.HasFlag(FileAttributes.System) &&
+                 !settings.IgnoredDirectories.Contains(d.FullName))
+        .ToArray();
+
     private IEnumerable<Match> GetMatches(IFileInfo file)
     {
         foreach (var regex in settings.RegularExpressions)
@@ -422,7 +494,8 @@ public class ScanManager : IScanManager
     private IEnumerable<FileResult> ProcessDirectory(
         IDirectoryInfo directory,
         bool overrideRecurse = false,
-        bool ignoreShowUpdate = false)
+        bool ignoreShowUpdate = false,
+        int depth = 0)
     {
         // Get the files where the extension is in the list of extensions.
         var files = directory.GetFiles().Where(file => settings.FileExtensions.Contains(file.Extension));
@@ -447,14 +520,20 @@ public class ScanManager : IScanManager
             yield break;
         }
 
-        var dirs = directory.GetDirectories()
-            .Where(
-                d => !d.DirectoryAttributes.HasFlag(FileAttributes.System) &&
-                     !settings.IgnoredDirectories.Contains(d.FullName))
-            .ToArray();
-        foreach (var result in dirs.SelectMany(dir => ProcessDirectory(dir, overrideRecurse, ignoreShowUpdate)))
+        var dirs = GetSubdirectories(directory);
+        foreach (var dir in dirs)
         {
-            yield return result;
+            foreach (var result in ProcessDirectory(dir, overrideRecurse, ignoreShowUpdate, depth + 1))
+            {
+                yield return result;
+            }
+
+            // A directory directly below a scanned root is done.
+            if (depth == 0 && reportProgress)
+            {
+                progressCurrent++;
+                TaskProgress.Report(this, progressCurrent, progressTotal, dir.Name);
+            }
         }
     }
 

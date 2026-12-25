@@ -112,14 +112,17 @@ public class MissingDuplicateEpisodeViewModel : ViewModelBase
     }
 
     private Task RefreshFileCountsAsync() => RunBusyAsync(
+        "Refreshing episode counts",
         () => Task.Run(_fileSearch.RefreshFileCounts),
         "An error occurred while refreshing the file counts.");
 
     private Task SearchDuplicateEpisodesAsync() => RunBusyAsync(
+        "Searching for duplicate episodes",
         async () => SetEpisodes(await Task.Run(() => SortEpisodes(_storageProvider.GetDuplicateEpisodes()))),
         "An error occurred while searching for duplicate episodes.");
 
     private Task SearchMissingEpisodesAsync() => RunBusyAsync(
+        "Searching for missing episodes",
         async () =>
         {
             var settings = _storageProvider.MissingEpisodeSettings;
@@ -137,11 +140,11 @@ public class MissingDuplicateEpisodeViewModel : ViewModelBase
         },
         "An error occurred while searching for missing episodes.");
 
-    private async Task RunBusyAsync(Func<Task> action, string errorMessage)
+    private async Task RunBusyAsync(string title, Func<Task> action, string errorMessage)
     {
         try
         {
-            SetIsBusy(true);
+            SetIsBusy(true, title);
             await action();
         }
         catch (Exception ex)

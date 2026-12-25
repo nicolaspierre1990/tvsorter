@@ -53,6 +53,11 @@ public partial class App : Application
             // Small delay to show completion
             await Task.Delay(500);
 
+            // The log view model is the first subscriber to the library's log, which caches its
+            // messages until then. Created now, the log holds everything, also when the Logs tab is
+            // opened late and other subscribers, such as the busy overlay, have come and gone.
+            Locator.Current.GetService<LogViewModel>();
+
             // Create main window
             var mainWindow = new MainWindow
             {

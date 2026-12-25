@@ -103,8 +103,14 @@ public class FileManager(
     /// </param>
     internal void ProcessFiles(IEnumerable<FileResult> files, SortType type, IDirectoryInfo defaultDestination)
     {
-        foreach (var file in files)
+        // Materialised to know how many files there are for the progress.
+        var fileList = files.ToList();
+        var processed = 0;
+
+        foreach (var file in fileList)
         {
+            TaskProgress.Report(this, processed++, fileList.Count, file.InputFile?.Name);
+
             if (file.Incomplete)
             {
                 Logger.OnLogMessage(
@@ -123,6 +129,8 @@ public class FileManager(
 
             ProcessFile(type, file, showDestination);
         }
+
+        TaskProgress.Report(this, fileList.Count, fileList.Count);
     }
 
     /// <summary>

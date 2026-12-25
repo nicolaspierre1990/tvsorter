@@ -125,7 +125,7 @@ public class ShowSorterViewModel : ViewModelBase
 
         try
         {
-            SetIsBusy(true);
+            SetIsBusy(true, "Scanning for files");
 
             await _fileSearch.SearchAsync(string.Empty, cts.Token);
             FileResults = new ObservableCollection<FileResultItem>(FomatFileResults(_fileSearch.Results));
@@ -241,7 +241,7 @@ public class ShowSorterViewModel : ViewModelBase
     {
         try
         {
-            SetIsBusy(true);
+            SetIsBusy(true, "Moving files");
 
             await Task.Run(() => _fileManager.MoveFile(FileResults.Where(x => x.IsChecked).Select(i => i.FileResult)));
             await ScanFoldersAsync();
