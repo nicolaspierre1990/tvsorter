@@ -14,8 +14,6 @@
 //using System.Linq;
 //using System.Reflection;
 //using CommandLine;
-//using Ninject;
-//using TheTvdbDotNet.Ninject;
 //using TVSorter.Files;
 //using TVSorter.Repostitory;
 
@@ -63,7 +61,6 @@ internal static class Program
 //                Environment.Exit(1);
 //            }
 
-//            IKernel kernel = new StandardKernel(new LibraryModule(), new TheTvdbDotNetModule("1c1cc44893259628eca511dfbe4ebc52"));
 //            var tvshowRepository = kernel.Get<ITvShowRepository>();
 //            var fileSearch = kernel.Get<IFileSearch>();
 

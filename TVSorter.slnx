@@ -5,9 +5,9 @@
     <File Path="nuget.config" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="TheTvdbDotNet.Ninject/TheTvdbDotNet.Ninject.csproj" />
     <Project Path="TheTvdbDotNet/TheTvdbDotNet.csproj" />
     <Project Path="TVSorter.Ui/TVSorter.Ui.csproj" Id="4a2fbdc9-b886-44ed-93ff-200d8321e5ce" />
+    <Project Path="TVSorterCmd/TVSorterCmd.csproj" />
     <Project Path="TVSorterLib/TVSorterLib.csproj" />
   </Folder>
   <Folder Name="/tests/">

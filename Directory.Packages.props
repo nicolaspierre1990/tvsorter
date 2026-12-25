@@ -23,9 +23,6 @@
     <PackageVersion Include="Microsoft.Extensions.Configuration.FileExtensions" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.13" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
-    <PackageVersion Include="Ninject" Version="3.3.6" />
-    <PackageVersion Include="Ninject.Extensions.Interception" Version="3.3.5" />
-    <PackageVersion Include="Ninject.Extensions.Interception.DynamicProxy" Version="3.3.5" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="ReactiveUI" Version="26.0.1" />
     <PackageVersion Include="Serilog" Version="4.4.0" />

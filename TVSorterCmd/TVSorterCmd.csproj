@@ -22,10 +22,8 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageReference Include="CommandLineParser" />
-		<PackageReference Include="Ninject" />
 	</ItemGroup>
 	<ItemGroup>
-		<ProjectReference Include="..\..\TheTvdbDotNet\src\TheTvdbDotNet.Ninject\TheTvdbDotNet.Ninject.csproj" />
 		<ProjectReference Include="..\TVSorterLib\TVSorterLib.csproj" />
 	</ItemGroup>
 	<ItemGroup>
