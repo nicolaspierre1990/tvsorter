@@ -45,6 +45,8 @@ public class ShowsViewModel : ViewModelBase
         DeleteCommand = ReactiveCommand.CreateFromTask(ExecuteDeleteShowAsync,
             this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null && !show.Locked));
         ImportShowsCommand = ReactiveCommand.CreateFromTask(ExecuteImportShowsAsync);
+        ToggleLockCommand = ReactiveCommand.Create(ToggleLock,
+            this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null));
         ViewShowDetailsCommand = ReactiveCommand.CreateFromTask(ShowDetailDialogAsync,
             this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null));
     }
@@ -64,6 +66,7 @@ public class ShowsViewModel : ViewModelBase
     public ICommand UpdateShowCommand { get; }
     public ICommand ImportShowsCommand { get; }
     public ICommand DeleteCommand { get; }
+    public ICommand ToggleLockCommand { get; }
 
     public ICommand ViewShowDetailsCommand { get; }
 
@@ -171,6 +174,15 @@ public class ShowsViewModel : ViewModelBase
         else
         {
             SelectedShowImage = null;
+        }
+    }
+
+    private void ToggleLock()
+    {
+        // As the other show options, the change is kept once the show is saved.
+        if (SelectedShow != null)
+        {
+            SelectedShow.Locked = !SelectedShow.Locked;
         }
     }
 

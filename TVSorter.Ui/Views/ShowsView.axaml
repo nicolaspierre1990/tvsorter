@@ -5,6 +5,32 @@
 			 xmlns:controls="clr-namespace:TVSorter.Ui.Controls"
 			 mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
 			 x:Class="TVSorter.Ui.Views.ShowsView">
+	<UserControl.Styles>
+		<!-- Locked shows stand out in the list. -->
+		<Style Selector="TextBlock.showName.locked">
+			<Setter Property="Foreground" Value="#C62828"/>
+		</Style>
+
+		<!-- Lock button: green offers to lock, red offers to unlock, as in the WinForms app. -->
+		<Style Selector="Button.lock">
+			<Setter Property="Background" Value="#2E7D32"/>
+			<Setter Property="BorderBrush" Value="#2E7D32"/>
+			<Setter Property="Foreground" Value="White"/>
+		</Style>
+		<Style Selector="Button.lock:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#1B5E20"/>
+			<Setter Property="BorderBrush" Value="#1B5E20"/>
+			<Setter Property="Foreground" Value="White"/>
+		</Style>
+		<Style Selector="Button.lock.locked">
+			<Setter Property="Background" Value="#C62828"/>
+			<Setter Property="BorderBrush" Value="#C62828"/>
+		</Style>
+		<Style Selector="Button.lock.locked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="#8E1B1B"/>
+			<Setter Property="BorderBrush" Value="#8E1B1B"/>
+		</Style>
+	</UserControl.Styles>
 	<Grid ColumnDefinitions="250,4,*" RowDefinitions="Auto, *">
 		<StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10" Margin="5">
 			<Button Content="Update All" Command="{Binding UpdateAllCommand}" />
@@ -18,7 +44,10 @@
 		<ListBox ItemsSource="{Binding Shows}" Grid.Row="1" Grid.Column="0" SelectedItem="{Binding SelectedShow}" Margin="5">
 			<ListBox.ItemTemplate>
 				<DataTemplate>
-					<TextBlock Text="{Binding Name}"/>
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<TextBlock Text="&#x1F512;" IsVisible="{Binding Locked}" ToolTip.Tip="This show is locked."/>
+						<TextBlock Classes="showName" Classes.locked="{Binding Locked}" Text="{Binding Name}"/>
+					</StackPanel>
 				</DataTemplate>
 			</ListBox.ItemTemplate>
 		</ListBox>
@@ -82,7 +111,15 @@
 					<StackPanel Spacing="5">
 						<TextBlock Text="Options" FontWeight="Bold" FontSize="16"/>
 
-						<CheckBox Content="Locked" IsChecked="{Binding Locked, Mode=TwoWay}" />
+						<Button Classes="lock" Classes.locked="{Binding Locked}"
+								Command="{Binding $parent[UserControl].DataContext.ToggleLockCommand}"
+								MinWidth="120" HorizontalContentAlignment="Center"
+								ToolTip.Tip="Locks or unlocks the show. A locked show is not updated or deleted. Save the show to keep the change.">
+							<Panel>
+								<TextBlock Text="Unlock Show" IsVisible="{Binding Locked}"/>
+								<TextBlock Text="Lock Show" IsVisible="{Binding !Locked}"/>
+							</Panel>
+						</Button>
 						<CheckBox Content="Use Custom Format" IsChecked="{Binding UseCustomFormat, Mode=TwoWay}" IsEnabled="{Binding !Locked}"/>
 						<CheckBox Content="Use DVD Order" IsChecked="{Binding UseDvdOrder, Mode=TwoWay}" IsEnabled="{Binding !Locked}" />
 						<CheckBox Content="Use Custom Destination" IsChecked="{Binding UseCustomDestination, Mode=TwoWay}" IsEnabled="{Binding !Locked}"/>
