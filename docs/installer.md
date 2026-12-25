@@ -21,6 +21,21 @@ the command line tool as self-contained win-x64 builds, and packs them into `art
 
 The installer is not code signed, so Windows SmartScreen warns about it on first run.
 
+### The TheTVDB API key
+
+The key is not in the repository, the script writes it into the published `appsettings.json`. It
+takes it from, in this order:
+
+1. the parameter `-TvdbApiKey`,
+2. the environment variable `TVDB_API_KEY`,
+3. `src\TVSorter.Ui\appsettings.Local.json`, the file a developer keeps their own key in.
+
+Without a key the script stops. The release workflow sets the environment variable from the
+repository secret `TVDB_API_KEY` (GitHub: Settings, Secrets and variables, Actions).
+
+The key is still inside the installer, in a readable file: the application needs it to talk to
+TheTVDB. The secret keeps it out of the source, not out of the hands of who installs it.
+
 ## What the installer does
 
 - Installs for the current user into `%LocalAppData%\TVSorterApp`, no administrator rights needed.

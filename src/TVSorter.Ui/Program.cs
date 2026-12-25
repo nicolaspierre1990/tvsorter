@@ -77,10 +77,16 @@ internal class Program
             // The settings file ships with the application, wherever it is started from.
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+            // The TheTVDB API key of a developer's machine. It is not in the repository.
+            .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true)
             .AddEnvironmentVariables("DOTNET_")
             .Build();
 
         var apiKey = configuration.GetSection("tvdb").GetValue<string>("apiKey") ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            logger.Warning("No TheTVDB API key is configured (tvdb:apiKey). Searching and updating shows will fail.");
+        }
 
         var services = new ServiceCollection();
         services.AddSingleton(configuration);

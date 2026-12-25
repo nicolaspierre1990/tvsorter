@@ -23,8 +23,12 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release
 
+      # The TheTVDB API key is not in the repository. The installed application needs one, it
+      # comes from the repository secret TVDB_API_KEY.
       - name: Build the installer
         shell: pwsh
+        env:
+          TVDB_API_KEY: ${{ secrets.TVDB_API_KEY }}
         run: ./build/pack.ps1 -Version ('${{ github.ref_name }}' -replace '^v', '') -Clean
 
       - name: Upload the installer

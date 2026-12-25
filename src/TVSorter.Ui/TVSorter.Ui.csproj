@@ -61,5 +61,11 @@
 	  <None Update="appsettings.json">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </None>
+	  <!-- The TheTVDB API key of this machine, if the file is there. Git ignores it and it is never
+	       published: the installer gets its key from build\pack.ps1. -->
+	  <None Update="appsettings.Local.json">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+	  </None>
 	</ItemGroup>
 </Project>

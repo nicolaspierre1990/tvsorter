@@ -11,3 +11,6 @@ packages
 *.Cache
 .vs
 artifacts
+
+# The TheTVDB API key of this machine, see README.md.
+appsettings.Local.json

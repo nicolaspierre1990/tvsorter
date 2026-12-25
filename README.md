@@ -86,7 +86,18 @@ dotnet run --project src/TVSorter.Ui
 dotnet test
 ```
 
-TheTVDB needs an API key, read from `tvdb:apiKey` in `src/TVSorter.Ui/appsettings.json`.
+TheTVDB needs an API key, and it is not in the repository. Put your own in
+`src/TVSorter.Ui/appsettings.Local.json`, which git ignores:
+
+```json
+{
+  "tvdb": {
+    "apiKey": "your key"
+  }
+}
+```
+
+Without it the application starts, but searching and updating shows fails. The tests don't need it.
 
 Coverage of the two libraries, as the CI workflow measures it:
 

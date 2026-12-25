@@ -30,9 +30,14 @@
 	</ItemGroup>
 	<ItemGroup>
 		<Content Include="logo.ico" />
-		<!-- The settings file of the Avalonia app, which holds the TheTVDB API key. -->
+		<!-- The settings files of the Avalonia app. The local one holds the TheTVDB API key of this
+		     machine, if it is there. It is never published. -->
 		<None Include="..\TVSorter.Ui\appsettings.json" Link="appsettings.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Include="..\TVSorter.Ui\appsettings.Local.json" Link="appsettings.Local.json" Condition="Exists('..\TVSorter.Ui\appsettings.Local.json')">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>Never</CopyToPublishDirectory>
 		</None>
 	</ItemGroup>
 </Project>
