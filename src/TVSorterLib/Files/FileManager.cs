@@ -142,7 +142,7 @@ public class FileManager(
         foreach (var file in fileList)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            TaskProgress.Report(this, processed++, fileList.Count, file.InputFile?.Name);
+            TaskProgress.Report(this, processed++, fileList.Count, file.InputFile.Name);
 
             if (file.Incomplete)
             {
@@ -226,8 +226,7 @@ public class FileManager(
                         }
                     }
                 }
-                else if (settings.RenameIfExists &&
-                         results[0].InputFile.Extension.Equals(destinationInfo.Extension))
+                else if (results[0].InputFile.Extension.Equals(destinationInfo.Extension))
                 {
                     // Can't rename more than 1 file to the same thing.
                     // Also don't rename if the file name is already the same.
