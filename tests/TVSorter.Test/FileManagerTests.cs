@@ -11,6 +11,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using AwesomeAssertions;
 using NSubstitute;
 using TVSorter.Files;
@@ -32,6 +34,7 @@ public class FileManagerTests : ManagerTestBase
     {
         Setup();
         var scanManager = Substitute.For<IScanManager>();
+        scanManager.SearchDestinationFolderAsync(default, default).ReturnsForAnyArgs(_ => new List<FileResult>());
         var fileResultManager = new FileResultManager(StorageProvider);
         fileManager = new FileManager(StorageProvider, scanManager, fileResultManager, NullLogger<FileManager>.Instance);
     }
@@ -45,7 +48,7 @@ public class FileManagerTests : ManagerTestBase
     ///     Tests that a destination file that already exists is skipped, and replaced when overwriting.
     /// </summary>
     [Fact]
-    public void ExistingDestinationIsSkippedUnlessOverwriting()
+    public async Task ExistingDestinationIsSkippedUnlessOverwriting()
     {
         var file = CreateTestFile(Root, "alpha.s01e01.avi")[0];
         var result = new FileResult { Checked = true, Show = TestShows.First(), InputFile = file };
@@ -60,17 +63,17 @@ public class FileManagerTests : ManagerTestBase
         episodeFile.Exists.Returns(true);
         Root.GetFile(Arg.Any<string>()).Returns(episodeFile);
 
-        fileManager.ProcessFiles(new List<FileResult> { result }, FileManager.SortType.Move, Root);
+        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Move, Root);
 
         episodeFile.DidNotReceive().Delete();
         file.DidNotReceive().MoveTo(Arg.Any<string>());
-        StorageProvider.DidNotReceive().SaveEpisode(result.Episode);
+        await StorageProvider.DidNotReceive().SaveEpisodeAsync(result.Episode, Arg.Any<CancellationToken>());
 
-        fileManager.ProcessFiles(new List<FileResult> { result }, FileManager.SortType.Move, Root, overwrite: true);
+        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Move, Root, overwrite: true);
 
         episodeFile.Received(1).Delete();
         file.Received(1).MoveTo(episodeFile.FullName);
-        StorageProvider.Received(1).SaveEpisode(result.Episode);
+        await StorageProvider.Received(1).SaveEpisodeAsync(result.Episode, Arg.Any<CancellationToken>());
         result.Episode.FileCount.Should().Be(fileCount, "a replaced file was already counted");
     }
 
@@ -78,7 +81,7 @@ public class FileManagerTests : ManagerTestBase
     ///     Tests the creation of the output directory.
     /// </summary>
     [Fact]
-    public void FileCopyMove()
+    public async Task FileCopyMove()
     {
         var file = CreateTestFile(Root, "alpha.s01e01.avi")[0];
         var result = new FileResult { Checked = true, Show = TestShows.First(), InputFile = file };
@@ -108,7 +111,7 @@ public class FileManagerTests : ManagerTestBase
                     return episodeFile;
                 });
 
-        fileManager.ProcessFiles(new List<FileResult> { result }, FileManager.SortType.Copy, Root);
+        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Copy, Root);
 
         // Check that seasonOne has been created.
         seasonOne.Should().NotBeNull("The Season One folder should have been created.");
@@ -124,11 +127,11 @@ public class FileManagerTests : ManagerTestBase
                     Path.DirectorySeparatorChar));
 
         // Check that the episode was saved.
-        StorageProvider.Received(1).SaveEpisode(result.Episode);
+        await StorageProvider.Received(1).SaveEpisodeAsync(result.Episode, Arg.Any<CancellationToken>());
         StorageProvider.ClearReceivedCalls();
 
         // Move the files
-        fileManager.ProcessFiles(new List<FileResult> { result }, FileManager.SortType.Move, Root);
+        await fileManager.ProcessFilesAsync(new List<FileResult> { result }, FileManager.SortType.Move, Root);
 
         // Should be one call to seasonOne Create since it should have been recreated.
         seasonOne.Received(1).Create();
@@ -141,6 +144,6 @@ public class FileManagerTests : ManagerTestBase
                     Path.DirectorySeparatorChar));
 
         // Check that the episode was saved.
-        StorageProvider.Received(1).SaveEpisode(result.Episode);
+        await StorageProvider.Received(1).SaveEpisodeAsync(result.Episode, Arg.Any<CancellationToken>());
     }
 }

@@ -31,7 +31,6 @@ public class ScanManager : IScanManager
     /// <summary>
     ///     The current settings of the system.
     /// </summary>
-    private readonly Settings settings;
 
     /// <summary>
     ///     The storage provider to use.
@@ -46,7 +45,10 @@ public class ScanManager : IScanManager
     /// <summary>
     ///     The list of the TV shows.
     /// </summary>
-    private readonly List<TvShow> tvShows;
+    /// <summary>
+    ///     The shows to match the files to. Loaded by the first scan, see <see cref="EnsureShowsLoadedAsync" />.
+    /// </summary>
+    private List<TvShow> tvShows;
 
     /// <summary>
     ///     Indicating whether the file counts are being refreshed or not.
@@ -73,6 +75,8 @@ public class ScanManager : IScanManager
 
     private int progressTotal;
 
+    private readonly ILogger<ScanManager> logger;
+
     /// <summary>
     ///     Initialises a new instance of the <see cref="ScanManager" /> class.
     /// </summary>
@@ -82,8 +86,9 @@ public class ScanManager : IScanManager
     /// <param name="tvShowRepository">
     ///     The TV show repository.
     /// </param>
-    private readonly ILogger<ScanManager> logger;
-
+    /// <param name="logger">
+    ///     The logger.
+    /// </param>
     public ScanManager(
         IStorageProvider storageProvider,
         ITvShowRepository tvShowRepository,
@@ -91,9 +96,7 @@ public class ScanManager : IScanManager
     {
         this.logger = logger;
         this.storageProvider = storageProvider;
-        settings = storageProvider.Settings;
         this.tvShowRepository = tvShowRepository;
-        tvShows = tvShowRepository.GetTvShows().ToList();
         this.tvShowRepository.TvShowAdded += TvShowAdded;
         this.tvShowRepository.TvShowRemoved += TvShowRemoved;
         this.tvShowRepository.TvShowChanged += TvShowChanged;
@@ -105,25 +108,23 @@ public class ScanManager : IScanManager
     /// <param name="subDirectory">
     ///     The sub directory to refresh.
     /// </param>
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
     /// <returns>
     ///     The list of files identified during the refresh operation.
     /// </returns>
-    public List<FileResult> Refresh(string subDirectory)
+    public Task<List<FileResult>> RefreshAsync(string subDirectory, CancellationToken cancellationToken = default)
     {
         var root = new DirectoryInfoWrap(string.Concat(settings.SourceDirectory, subDirectory));
-        return Refresh(root);
-    }
-
-    public async Task<List<FileResult>> RefreshAsync(string subDirectory, CancellationToken cancellationToken)
-    {
-        var root = new DirectoryInfoWrap(string.Concat(settings.SourceDirectory, subDirectory));
-        return await Task.Run(() => Refresh(root), cancellationToken);
+        return RefreshAsync(root, cancellationToken);
     }
 
     /// <summary>
     ///     Searches for files in the output directory to set the file counts.
     /// </summary>
-    public void RefreshFileCounts() => RefreshFileCounts(settings.DestinationDirectories.Select(x => new DirectoryInfoWrap(x)));
+    public Task RefreshFileCountsAsync(CancellationToken cancellationToken = default)
+        => RefreshFileCountsAsync(settings.DestinationDirectories.Select(x => new DirectoryInfoWrap(x)), cancellationToken);
 
     /// <summary>
     ///     Resets the show of the specified result.
@@ -158,10 +159,13 @@ public class ScanManager : IScanManager
     /// <returns>
     ///     The ambiguous results of the search for user selection.
     /// </returns>
-    public Dictionary<string, List<TvShow>> SearchNewShows(IEnumerable<IDirectoryInfo> directories)
+    public async Task<Dictionary<string, List<TvShow>>> SearchNewShowsAsync(
+        IEnumerable<IDirectoryInfo> directories,
+        CancellationToken cancellationToken = default)
     {
         var showDirs = new List<string>();
-        var existingShows = tvShowRepository.GetTvShows().Select(x => x.FolderName).ToList();
+        var shows = await tvShowRepository.GetTvShowsAsync(cancellationToken);
+        var existingShows = shows.Select(x => x.FolderName).ToList();
 
         // Add all of dirInfo's subdirectories where they don't already exist and
         // there isn't already a tv show with it as a folder name.
@@ -180,7 +184,7 @@ public class ScanManager : IScanManager
         foreach (var showName in showDirs)
         {
             // Search for each of the shows using the directory name as the show name.
-            var results = tvShowRepository.SearchShow(showName);
+            var results = await tvShowRepository.SearchShowAsync(showName, cancellationToken);
 
             // Any with only one result should be saved or where the first result is an exact match.
             if ((results.Count == 1) ||
@@ -188,7 +192,7 @@ public class ScanManager : IScanManager
                  results[0].Name.Equals(showName, StringComparison.InvariantCultureIgnoreCase)))
             {
                 var show = tvShowRepository.FromSearchResult(results[0]);
-                tvShowRepository.Save(show);
+                await tvShowRepository.SaveAsync(show, cancellationToken);
                 logger.LogInformation("Found show {ShowName}", show.Name);
             }
             else
@@ -212,12 +216,18 @@ public class ScanManager : IScanManager
     /// <returns>
     ///     The collection of matched files.
     /// </returns>
-    public IEnumerable<FileResult> SearchDestinationFolder(IDirectoryInfo destination)
+    public async Task<List<FileResult>> SearchDestinationFolderAsync(
+        IDirectoryInfo destination,
+        CancellationToken cancellationToken = default)
     {
+        await EnsureShowsLoadedAsync(cancellationToken);
         unsuccessfulMatches = [];
         updatedShows = [];
         reportProgress = false;
-        return ProcessDirectory(destination, false, true);
+
+        var results = new List<FileResult>();
+        await ProcessDirectoryAsync(destination, results, false, true, 0, cancellationToken);
+        return results;
     }
 
     /// <summary>
@@ -229,14 +239,19 @@ public class ScanManager : IScanManager
     /// <returns>
     ///     The list of files identified during the refresh operation.
     /// </returns>
-    internal List<FileResult> Refresh(IDirectoryInfo directoryInfo)
+    internal async Task<List<FileResult>> RefreshAsync(
+        IDirectoryInfo directoryInfo,
+        CancellationToken cancellationToken = default)
     {
+        await EnsureShowsLoadedAsync(cancellationToken);
         unsuccessfulMatches = [];
         updatedShows = [];
         BeginProgress([directoryInfo], settings.RecurseSubdirectories);
         try
         {
-            return ProcessDirectory(directoryInfo).ToList();
+            var results = new List<FileResult>();
+            await ProcessDirectoryAsync(directoryInfo, results, false, false, 0, cancellationToken);
+            return results;
         }
         finally
         {
@@ -250,8 +265,11 @@ public class ScanManager : IScanManager
     /// <param name="directories">
     ///     The directories to search.
     /// </param>
-    internal void RefreshFileCounts(IEnumerable<IDirectoryInfo> directories)
+    internal async Task RefreshFileCountsAsync(
+        IEnumerable<IDirectoryInfo> directories,
+        CancellationToken cancellationToken = default)
     {
+        await EnsureShowsLoadedAsync(cancellationToken);
         unsuccessfulMatches = [];
         updatedShows = [];
         refreshingFileCounts = true;
@@ -260,11 +278,13 @@ public class ScanManager : IScanManager
         var roots = directories.ToList();
         BeginProgress(roots, true);
 
-        // Materialised once: the scan is lazy, enumerating it again would scan the directories again.
-        List<FileResult> files;
+        var files = new List<FileResult>();
         try
         {
-            files = roots.SelectMany(dir => ProcessDirectory(dir, true)).ToList();
+            foreach (var root in roots)
+            {
+                await ProcessDirectoryAsync(root, files, true, false, 0, cancellationToken);
+            }
         }
         finally
         {
@@ -292,7 +312,7 @@ public class ScanManager : IScanManager
         var matchedEpisodes = matchedFiles.SelectMany(x => x.Episodes).ToList();
 
         // Get all of the shows and episodes.
-        var shows = tvShowRepository.GetTvShows().ToList();
+        var shows = await tvShowRepository.GetTvShowsAsync(cancellationToken);
         var allEpisodes = shows.SelectMany(x => x.Episodes);
 
         // Count the files per episode once, rather than searching all the matches for every episode.
@@ -310,7 +330,7 @@ public class ScanManager : IScanManager
         logger.LogInformation("Saving file counts...");
 
         // Save all the shows.
-        shows.Save(storageProvider);
+        await storageProvider.SaveShowsAsync(shows, cancellationToken);
     }
 
     /// <summary>
@@ -383,25 +403,28 @@ public class ScanManager : IScanManager
     /// <param name="matchIndex">
     ///     The index that the season and episode were identified in the file name.
     /// </param>
-    /// <param name="showName">
-    ///     The name of the show as seen by the program.
-    /// </param>
     /// <param name="ignoreShowUpdate">
     ///     A value indicating whether the settings to update and lock shows should be ignored.
     /// </param>
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
     /// <returns>
-    ///     The TV show that was found.
+    ///     The TV show that was found, null if there is none, and the name of the show as seen in the file name.
     /// </returns>
-    private TvShow MatchShow(string fileName, int matchIndex, out string showName, bool ignoreShowUpdate)
+    private async Task<(TvShow Show, string ShowName)> MatchShowAsync(
+        string fileName,
+        int matchIndex,
+        bool ignoreShowUpdate,
+        CancellationToken cancellationToken)
     {
         if (matchIndex == 0)
         {
             // A season and episode number has been found but there is no show name.
-            showName = string.Empty;
-            return null;
+            return (null, string.Empty);
         }
 
-        showName = fileName[..(matchIndex - 1)];
+        var showName = fileName[..(matchIndex - 1)];
 
         // Replace any spacer characters with spaces
         showName = showName.RemoveSpacerChars();
@@ -426,12 +449,12 @@ public class ScanManager : IScanManager
             logger.LogInformation("Attempting to add show {ShowName}", showName);
 
             // Attempt to add the show.
-            var results = tvShowRepository.SearchShow(showName);
+            var results = await tvShowRepository.SearchShowAsync(showName, cancellationToken);
             if (results.Count == 0)
             {
                 logger.LogError("Show not found.");
                 unsuccessfulMatches.Add(showName);
-                return null;
+                return (null, showName);
             }
 
             // If there is only 1 result, of the name of the first result is a perfect match
@@ -439,7 +462,7 @@ public class ScanManager : IScanManager
             if ((results.Count == 1) ||
                 results[0].Name.Equals(showName, StringComparison.InvariantCultureIgnoreCase))
             {
-                show = ProcessResult(showName, results[0]);
+                show = await ProcessResultAsync(showName, results[0], cancellationToken);
                 updatedShows.Add(show);
             }
         }
@@ -454,18 +477,18 @@ public class ScanManager : IScanManager
         {
             // Unlock and update the show.
             show.Locked = false;
-            tvShowRepository.Save(show);
-            tvShowRepository.Update(show);
+            await tvShowRepository.SaveAsync(show, cancellationToken);
+            await tvShowRepository.UpdateAsync(show, cancellationToken);
             updatedShows.Add(show);
         }
 
         if (show != null && show.LastUpdated < DateTime.Now.AddDays(-5)) 
         {
-            tvShowRepository.Update(show);
+            await tvShowRepository.UpdateAsync(show, cancellationToken);
             logger.LogInformation("Updated show {ShowName} as it was last updated over 5 days ago.", show.Name);
         }
 
-        return show;
+        return (show, showName);
     }
 
     /// <summary>
@@ -474,29 +497,39 @@ public class ScanManager : IScanManager
     /// <param name="directory">
     ///     The directory to search.
     /// </param>
+    /// <param name="results">
+    ///     The list that the identified files are added to.
+    /// </param>
     /// <param name="overrideRecurse">
     ///     A value indicating whether to override the setting to recursively search subdirectories.
     /// </param>
     /// <param name="ignoreShowUpdate">
     ///     A value indicating whether the settings for updating and locked shows should be ignored.
     /// </param>
-    /// <returns>
-    ///     The list of identified files.
-    /// </returns>
-    private IEnumerable<FileResult> ProcessDirectory(
+    /// <param name="depth">
+    ///     How deep the directory is below the scanned root, for the progress.
+    /// </param>
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
+    private async Task ProcessDirectoryAsync(
         IDirectoryInfo directory,
-        bool overrideRecurse = false,
-        bool ignoreShowUpdate = false,
-        int depth = 0)
+        List<FileResult> results,
+        bool overrideRecurse,
+        bool ignoreShowUpdate,
+        int depth,
+        CancellationToken cancellationToken)
     {
         // Get the files where the extension is in the list of extensions.
         var files = directory.GetFiles().Where(file => settings.FileExtensions.Contains(file.Extension));
-
-        foreach (var result in files.Select(info => ProcessFile(info, ignoreShowUpdate)))
+        foreach (var file in files)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var result = await ProcessFileAsync(file, ignoreShowUpdate, cancellationToken);
             if (result != null)
             {
-                yield return result;
+                results.Add(result);
             }
         }
 
@@ -509,16 +542,13 @@ public class ScanManager : IScanManager
 
         if (!settings.RecurseSubdirectories && !overrideRecurse)
         {
-            yield break;
+            return;
         }
 
         var dirs = GetSubdirectories(directory);
         foreach (var dir in dirs)
         {
-            foreach (var result in ProcessDirectory(dir, overrideRecurse, ignoreShowUpdate, depth + 1))
-            {
-                yield return result;
-            }
+            await ProcessDirectoryAsync(dir, results, overrideRecurse, ignoreShowUpdate, depth + 1, cancellationToken);
 
             // A directory directly below a scanned root is done.
             if (depth == 0 && reportProgress)
@@ -590,7 +620,7 @@ public class ScanManager : IScanManager
     /// <returns>
     ///     The results of the file process.
     /// </returns>
-    private FileResult ProcessFile(IFileInfo file, bool ignoreShowUpdate)
+    private async Task<FileResult> ProcessFileAsync(IFileInfo file, bool ignoreShowUpdate, CancellationToken cancellationToken)
     {
         // Attempt to match to a regular express
         var matches = GetMatches(file);
@@ -600,7 +630,7 @@ public class ScanManager : IScanManager
         // Try to resolve an result
         foreach (var match in matches)
         {
-            var show = MatchShow(file.Name, match.Index, out string showname, ignoreShowUpdate);
+            var (show, showname) = await MatchShowAsync(file.Name, match.Index, ignoreShowUpdate, cancellationToken);
             Episode episode = null;
             IList<Episode> episodes = null;
 
@@ -647,7 +677,7 @@ public class ScanManager : IScanManager
     /// <returns>
     ///     The matched TV Show.
     /// </returns>
-    private TvShow ProcessResult(string showName, TvShow result)
+    private async Task<TvShow> ProcessResultAsync(string showName, TvShow result, CancellationToken cancellationToken)
     {
         // See if we already have the show under the same TVDB.
         var show = tvShows.FirstOrDefault(x => x.Equals(result));
@@ -655,7 +685,7 @@ public class ScanManager : IScanManager
         {
             logger.LogInformation("{AlternateName} matched as {ShowName}. Adding alternate name.", showName, show.Name);
             show.AlternateNames.Add(showName);
-            tvShowRepository.Save(show);
+            await tvShowRepository.SaveAsync(show, cancellationToken);
             return show;
         }
 
@@ -663,9 +693,14 @@ public class ScanManager : IScanManager
 
         // Doesn't exist with the same TVDB. Add a new show and update.
         show = tvShowRepository.FromSearchResult(result);
-        tvShowRepository.Save(show);
-        tvShowRepository.Update(show);
-        tvShows.Add(show);
+        await tvShowRepository.SaveAsync(show, cancellationToken);
+        await tvShowRepository.UpdateAsync(show, cancellationToken);
+
+        // Saving the show raised TvShowAdded, which already added it.
+        if (!tvShows.Contains(show))
+        {
+            tvShows.Add(show);
+        }
         return show;
     }
 
@@ -676,6 +711,12 @@ public class ScanManager : IScanManager
     /// <param name="e">The arguments of the event.</param>
     private void TvShowChanged(object sender, TvShowEventArgs e)
     {
+        // Not loaded yet: loading them later gets the show as it is then.
+        if (tvShows == null)
+        {
+            return;
+        }
+
         if (tvShows.Contains(e.TvShow))
         {
             tvShows.Remove(e.TvShow);
@@ -691,7 +732,7 @@ public class ScanManager : IScanManager
     /// <param name="e">The arguments of the event.</param>
     private void TvShowAdded(object sender, TvShowEventArgs e)
     {
-        tvShows.Add(e.TvShow);
+        tvShows?.Add(e.TvShow);
     }
 
     /// <summary>
@@ -701,9 +742,20 @@ public class ScanManager : IScanManager
     /// <param name="e">The arguments of the event.</param>
     private void TvShowRemoved(object sender, TvShowEventArgs e)
     {
-        if (tvShows.Contains(e.TvShow))
+        if (tvShows != null && tvShows.Contains(e.TvShow))
         {
             tvShows.Remove(e.TvShow);
         }
     }
+
+    /// <summary>
+    ///     Gets the settings. Read from the provider every time: loading the settings replaces them.
+    /// </summary>
+    private Settings settings => storageProvider.Settings;
+
+    /// <summary>
+    ///     Loads the shows the first time a scan needs them.
+    /// </summary>
+    private async Task EnsureShowsLoadedAsync(CancellationToken cancellationToken)
+        => tvShows ??= await tvShowRepository.GetTvShowsAsync(cancellationToken);
 }

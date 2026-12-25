@@ -117,7 +117,8 @@ public class ShowSorterViewModel : ViewModelBase
         {
             SetIsBusy(true, "Scanning for files");
 
-            await _fileSearch.SearchAsync(string.Empty, cts.Token);
+            // Off the UI thread: the scan reads the directories and the database synchronously.
+            await Task.Run(() => _fileSearch.SearchAsync(string.Empty, cts.Token), cts.Token);
             // Off the UI thread, it checks whether each destination file exists.
             var items = await Task.Run(() => FormatFileResults(_fileSearch.Results).ToList(), cts.Token);
             FileResults = new ObservableCollection<FileResultItem>(items);
@@ -365,7 +366,8 @@ public class ShowSorterViewModel : ViewModelBase
 
             // Only overwrites when it was just confirmed.
             var overwrite = existing.Count > 0;
-            await Task.Run(() => _fileManager.MoveFile(items.Select(i => i.FileResult), overwrite));
+            var files = items.Select(i => i.FileResult).ToList();
+            await Task.Run(() => _fileManager.MoveFileAsync(files, overwrite));
             await ScanFoldersAsync();
         }
         catch (Exception)

@@ -31,8 +31,6 @@ public class TvdbV2(ITvdbSeries series, ITvdbSearch search, ITvdbUpdate update, 
         }
     }
 
-    public void UpdateShow(TvShow show) => UpdateShowAsync(show).GetAwaiter().GetResult();
-
     public async Task UpdateShowAsync(TvShow show, CancellationToken cancellationToken = default)
     {
         var newSeries = await series.GetSeriesAsync(show.TvdbId);
@@ -69,8 +67,6 @@ public class TvdbV2(ITvdbSeries series, ITvdbSearch search, ITvdbUpdate update, 
         show.LastUpdated = DateTime.UtcNow;
     }
 
-    public IEnumerable<TvShow> UpdateShows(IList<TvShow> shows) => UpdateShowsAsync(shows).GetAwaiter().GetResult();
-
     public async Task<IEnumerable<TvShow>> UpdateShowsAsync(IList<TvShow> shows, CancellationToken cancellationToken = default)
     {
         var firstUpdate = shows.Min(x => x.LastUpdated);
@@ -79,7 +75,8 @@ public class TvdbV2(ITvdbSeries series, ITvdbSearch search, ITvdbUpdate update, 
         // Only get the updates if the date is less than a month ago.
         if (firstUpdate > DateTime.Today.Subtract(TimeSpan.FromDays(30)))
         {
-            updateIds = update.GetUpdatesAsync(firstUpdate).Result.Data.Select(x => x.Id).ToList();
+            var updates = await update.GetUpdatesAsync(firstUpdate);
+            updateIds = updates.Data.Select(x => x.Id).ToList();
         }
         else
         {

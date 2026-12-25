@@ -26,17 +26,21 @@ public interface IScanManager
     /// <param name="subDirectory">
     ///     The sub directory to refresh.
     /// </param>
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
     /// <returns>
     ///     The list of files identified during the refresh operation.
     /// </returns>
-    List<FileResult> Refresh(string subDirectory);
-
-    Task<List<FileResult>> RefreshAsync(string subDirectory, CancellationToken cancellationToken);
+    Task<List<FileResult>> RefreshAsync(string subDirectory, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Searches for files in the output directory to set the file counts.
     /// </summary>
-    void RefreshFileCounts();
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
+    Task RefreshFileCountsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Resets the show of the specified result.
@@ -56,10 +60,13 @@ public interface IScanManager
     /// <param name="destination">
     ///     The destination directory to search.
     /// </param>
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
     /// <returns>
     ///     The collection of matched files.
     /// </returns>
-    IEnumerable<FileResult> SearchDestinationFolder(IDirectoryInfo destination);
+    Task<List<FileResult>> SearchDestinationFolderAsync(IDirectoryInfo destination, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Searches for new TVShows.
@@ -67,8 +74,13 @@ public interface IScanManager
     /// <param name="directories">
     ///     The directories to search.
     /// </param>
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
     /// <returns>
     ///     The ambiguous results of the search for user selection.
     /// </returns>
-    Dictionary<string, List<TvShow>> SearchNewShows(IEnumerable<IDirectoryInfo> directories);
+    Task<Dictionary<string, List<TvShow>>> SearchNewShowsAsync(
+        IEnumerable<IDirectoryInfo> directories,
+        CancellationToken cancellationToken = default);
 }

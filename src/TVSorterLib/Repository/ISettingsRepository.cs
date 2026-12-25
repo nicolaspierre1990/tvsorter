@@ -22,20 +22,6 @@ public interface ISettingsRepository
     event EventHandler<SettingsEventArgs> SettingsUpdated;
 
     /// <summary>
-    ///     Loads the application settings of the specified type.
-    /// </summary>
-    /// <typeparam name="T">The type of settings to load.</typeparam>
-    /// <param name="settingName">The name of the setting to load.</param>
-    /// <returns>The application settings of type <typeparamref name="T"/>.</returns>
-    T LoadSettings<T>(string settingName) where T : class;
-
-    /// <summary>
-    ///     Saves the application settings.
-    /// </summary>
-    /// <param name="settings">The settings to save.</param>
-    void SaveSettings(Setting settings);
-
-    /// <summary>
     ///     Loads the application settings of the specified type asynchronously.
     /// </summary>
     /// <typeparam name="T">The type of settings to load.</typeparam>

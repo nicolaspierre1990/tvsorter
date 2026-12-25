@@ -113,12 +113,12 @@ public class MissingDuplicateEpisodeViewModel : ViewModelBase
 
     private Task RefreshFileCountsAsync() => RunBusyAsync(
         "Refreshing episode counts",
-        () => Task.Run(_fileSearch.RefreshFileCounts),
+        () => Task.Run(() => _fileSearch.RefreshFileCountsAsync()),
         "An error occurred while refreshing the file counts.");
 
     private Task SearchDuplicateEpisodesAsync() => RunBusyAsync(
         "Searching for duplicate episodes",
-        async () => SetEpisodes(await Task.Run(() => SortEpisodes(_storageProvider.GetDuplicateEpisodes()))),
+        async () => SetEpisodes(await Task.Run(async () => SortEpisodes(await _storageProvider.GetDuplicateEpisodesAsync()))),
         "An error occurred while searching for duplicate episodes.");
 
     private Task SearchMissingEpisodesAsync() => RunBusyAsync(
@@ -132,10 +132,10 @@ public class MissingDuplicateEpisodeViewModel : ViewModelBase
             settings.HideLocked = HideLocked;
             settings.HideMissingSeasons = HideMissingSeasons;
 
-            SetEpisodes(await Task.Run(() =>
+            SetEpisodes(await Task.Run(async () =>
             {
-                _storageProvider.SaveMissingEpisodeSettings();
-                return SortEpisodes(FilterMissingEpisodes(_storageProvider.GetMissingEpisodes().ToList(), settings));
+                await _storageProvider.SaveMissingEpisodeSettingsAsync();
+                return SortEpisodes(FilterMissingEpisodes(await _storageProvider.GetMissingEpisodesAsync(), settings));
             }));
         },
         "An error occurred while searching for missing episodes.");

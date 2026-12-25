@@ -3,7 +3,7 @@
 //   2025 - Andrew Jackson & Nicolas Pierre
 // </copyright>
 // <summary>
-//   Repsents an object that can provide storage for the program.
+//   Represents an object that can provide storage for the program.
 // </summary>
 // --------------------------------------------------------------------------------------------------------------------
 
@@ -21,113 +21,88 @@ namespace TVSorter.Storage;
 public interface IStorageProvider
 {
     /// <summary>
-    /// Gets a value indicating whether this instance is available.
+    ///     Gets a value indicating whether the provider is initialised, see <see cref="InitialiseAsync" />.
     /// </summary>
-    /// <value>
-    ///   <c>true</c> if this instance is available; otherwise, <c>false</c>.
-    /// </value>
     bool IsAvailable { get; }
 
     /// <summary>
-    ///     Gets the settings object.
+    ///     Gets the settings. They are loaded by <see cref="InitialiseAsync" />.
     /// </summary>
     Settings Settings { get; }
 
     /// <summary>
-    ///     Gets the missing episode settings.
+    ///     Gets the missing episode settings. They are loaded by <see cref="InitialiseAsync" />.
     /// </summary>
     MissingEpisodeSettings MissingEpisodeSettings { get; }
 
     /// <summary>
-    ///     Occurs when a TV Show is added.
+    ///     Occurs when a show is added.
     /// </summary>
     event EventHandler<TvShowEventArgs> TvShowAdded;
 
     /// <summary>
-    ///     Occurs when a TV Show changes.
+    ///     Occurs when a show changes.
     /// </summary>
     event EventHandler<TvShowEventArgs> TvShowChanged;
 
     /// <summary>
-    ///     Occurs when a TV Show is removed.
+    ///     Occurs when a show is removed.
     /// </summary>
     event EventHandler<TvShowEventArgs> TvShowRemoved;
 
     /// <summary>
-    ///     Gets the episodes that have more than 1 file grouped by show.
+    ///     Prepares the storage and loads the settings. To be awaited once at startup, before anything
+    ///     else uses the provider. Calling it again does nothing.
     /// </summary>
-    /// <returns>
-    ///     The collection of episodes that are duplicated.
-    /// </returns>
-    IEnumerable<Episode> GetDuplicateEpisodes();
+    Task InitialiseAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Gets the episodes that are missing grouped by show.
+    ///     Gets the episodes that have more than one file.
     /// </summary>
-    /// <returns>
-    ///     The collection of episodes that are missing.
-    /// </returns>
-    IEnumerable<Episode> GetMissingEpisodes();
+    Task<List<Episode>> GetDuplicateEpisodesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Loads all the TVShows from the XML file.
+    ///     Gets the episodes that have no file.
     /// </summary>
-    /// <returns>
-    ///     The list of TV shows.
-    /// </returns>
-    IEnumerable<TvShow> LoadTvShows();
+    Task<List<Episode>> GetMissingEpisodesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Removes the specified show from the storage.
+    ///     Loads the settings again, into <see cref="Settings" /> and <see cref="MissingEpisodeSettings" />.
     /// </summary>
-    /// <param name="show">
-    ///     The show to remove.
-    /// </param>
-    void RemoveShow(TvShow show);
+    Task<Settings> LoadSettingsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    ///     Loads all the shows with their episodes, ordered by name.
+    /// </summary>
+    Task<List<TvShow>> LoadTvShowsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Removes the specified show.
+    /// </summary>
     Task RemoveShowAsync(TvShow show, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Saves the specified episode.
     /// </summary>
-    /// <param name="episode">
-    ///     The episode to save.
-    /// </param>
-    void SaveEpisode(Episode episode);
+    Task SaveEpisodeAsync(Episode episode, CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Saves the missing episode settings into the XML file.
+    ///     Saves <see cref="MissingEpisodeSettings" />.
     /// </summary>
-    void SaveMissingEpisodeSettings();
+    Task SaveMissingEpisodeSettingsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Saves the specified settings into the XML file.
+    ///     Saves <see cref="Settings" />.
     /// </summary>
-    void SaveSettings();
+    Task SaveSettingsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Saves the specified show. Updates if it already exists and adds if it doesn't
+    ///     Saves the specified show.
     /// </summary>
-    /// <param name="show">
-    ///     The show to save.
-    /// </param>
-    void SaveShow(TvShow show);
-
     Task SaveShowAsync(TvShow show, CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Saves a collection of shows.
+    ///     Saves the specified shows.
     /// </summary>
-    /// <param name="shows">
-    ///     The shows to save.
-    /// </param>
-    void SaveShows(IEnumerable<TvShow> shows);
-
-    /// <summary>
-    ///     Reads the settings from the XML file.
-    /// </summary>
-    /// <returns>
-    ///     The settings that have been loaded.
-    /// </returns>
-    Settings LoadSettings();
+    Task SaveShowsAsync(IEnumerable<TvShow> shows, CancellationToken cancellationToken = default);
 }

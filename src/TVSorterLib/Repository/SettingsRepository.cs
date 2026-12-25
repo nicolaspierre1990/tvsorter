@@ -23,17 +23,12 @@ public class SettingsRepository(TvSorterDbContext tvSorterDbContext) : ISettings
     /// </summary>
     public event EventHandler<SettingsEventArgs> SettingsUpdated;
 
-    public T LoadSettings<T>(string settingName) where T : class 
-        => LoadSettingsAsync<T>(settingName).GetAwaiter().GetResult();
-
     public async Task<T> LoadSettingsAsync<T>(string settingName, CancellationToken cancellationToken = default) where T : class
     {
         var setting = await tvSorterDbContext.Settings.FirstOrDefaultAsync(x => x.SettingName.Equals(settingName), cancellationToken);
 
         return setting == null ? null : JsonSerializer.Deserialize<T>(setting.SettingValue);
     }
-
-    public void SaveSettings(Setting settings) => SaveSettingsAsync(settings).GetAwaiter().GetResult();
 
     public async Task SaveSettingsAsync(Setting settings, CancellationToken cancellationToken = default)
     {

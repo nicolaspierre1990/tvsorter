@@ -10,6 +10,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Threading;
 using NSubstitute;
 using TVSorter.Model;
 using TVSorter.Storage;
@@ -101,7 +103,7 @@ public abstract class ManagerTestBase
         StorageProvider = Substitute.For<IStorageProvider>();
 
         // Set Load TvShows to return the TestShows.
-        StorageProvider.LoadTvShows().Returns(TestShows);
+        StorageProvider.LoadTvShowsAsync(Arg.Any<CancellationToken>()).Returns(_ => TestShows.ToList());
 
         var defaultSettings = Settings.GetDefault();
 

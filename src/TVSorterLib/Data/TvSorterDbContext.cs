@@ -1,6 +1,8 @@
 ﻿using System;
 using System.IO;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -11,6 +13,8 @@ namespace TVSorter.Data;
 public class TvSorterDbContext : DbContext
 {
     private readonly string _dbPath;
+
+    private bool _isNew;
 
     public DbSet<TvShow> TvShows { get; set; }
     public DbSet<Episode> Episodes { get; set; }
@@ -23,11 +27,27 @@ public class TvSorterDbContext : DbContext
 
         _dbPath = AppPaths.DatabaseFile;
 
-        if (!File.Exists(_dbPath))
+        // Remembered now: opening a connection creates the file.
+        _isNew = !File.Exists(_dbPath);
+        if (_isNew)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_dbPath)!);
-            Database.Migrate();
         }
+    }
+
+    /// <summary>
+    ///     Creates the tables when the database file did not exist yet. To be awaited before the
+    ///     context is queried.
+    /// </summary>
+    public async Task CreateIfNewAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_isNew)
+        {
+            return;
+        }
+
+        await Database.MigrateAsync(cancellationToken);
+        _isNew = false;
     }
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)

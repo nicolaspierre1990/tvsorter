@@ -27,17 +27,26 @@ public interface IFileSearch
     /// <summary>
     ///     Copies the checked file results.
     /// </summary>
-    void Copy();
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
+    Task CopyAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Moves the checked file results.
     /// </summary>
-    void Move();
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
+    Task MoveAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Refreshes the file counts of the episodes.
     /// </summary>
-    void RefreshFileCounts();
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
+    Task RefreshFileCountsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Performs a search.
@@ -45,9 +54,10 @@ public interface IFileSearch
     /// <param name="subDirectory">
     ///     The sub directory to search.
     /// </param>
-    void Search(string subDirectory);
-
-    Task SearchAsync(string subDirectory, CancellationToken cancellationToken);
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
+    Task SearchAsync(string subDirectory, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Sets the episode of the checked results.

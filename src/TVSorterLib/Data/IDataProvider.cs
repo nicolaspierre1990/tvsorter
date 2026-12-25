@@ -28,31 +28,12 @@ public interface IDataProvider
     Task<List<TvShow>> SearchShowAsync(string name, CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Updates the specified show.
-    /// </summary>
-    /// <param name="show">
-    ///     The show to update.
-    /// </param>
-    void UpdateShow(TvShow show);
-
-    /// <summary>
     /// Updates the show asynchronous.
     /// </summary>
     /// <param name="show">The show.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns></returns>
     Task UpdateShowAsync(TvShow show, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    ///     Updates the collection of shows.
-    /// </summary>
-    /// <param name="shows">
-    ///     The shows to update.
-    /// </param>
-    /// <returns>
-    ///     The collection of TVShows that have been updated.
-    /// </returns>
-    IEnumerable<TvShow> UpdateShows(IList<TvShow> shows);
 
     /// <summary>
     /// Updates the shows asynchronous.

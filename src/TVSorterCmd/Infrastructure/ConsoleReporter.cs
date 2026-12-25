@@ -42,17 +42,17 @@ internal static class ConsoleReporter
     ///     reports one, and is indeterminate otherwise.
     /// </summary>
     /// <param name="title">The name of the task.</param>
-    /// <param name="action">The task. It runs on the calling thread.</param>
-    public static void RunWithProgress(string title, Action action)
+    /// <param name="action">The task.</param>
+    public static Task RunWithProgressAsync(string title, Func<Task> action)
     {
-        AnsiConsole.Progress()
+        return AnsiConsole.Progress()
             .AutoClear(true)
             .Columns(
                 new SpinnerColumn(),
                 new TaskDescriptionColumn { Alignment = Justify.Left },
                 new ProgressBarColumn(),
                 new PercentageColumn())
-            .Start(context =>
+            .StartAsync(async context =>
             {
                 var task = context.AddTask(Markup.Escape(title));
                 task.IsIndeterminate = true;
@@ -77,7 +77,7 @@ internal static class ConsoleReporter
                 TaskProgress.ProgressChanged += OnProgressChanged;
                 try
                 {
-                    action();
+                    await action();
                 }
                 finally
                 {

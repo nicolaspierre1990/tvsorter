@@ -8,7 +8,6 @@
 // --------------------------------------------------------------------------------------------------------------------
 
 using System;
-using TVSorter.Storage;
 
 namespace TVSorter.Model;
 
@@ -86,14 +85,6 @@ public class Episode : IEquatable<Episode>
 
         return ReferenceEquals(this, other) || Equals(other.TvdbId, TvdbId);
     }
-
-    /// <summary>
-    ///     Saves the episode.
-    /// </summary>
-    /// <param name="provider">
-    ///     The provider to save the episode to.
-    /// </param>
-    internal void Save(IStorageProvider provider) => provider.SaveEpisode(this);
 
     /// <summary>
     ///     Determines whether the specified <see cref="T:System.Object" /> is equal to the current

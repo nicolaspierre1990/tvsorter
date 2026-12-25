@@ -11,66 +11,74 @@ using TVSorter.Model;
 
 namespace TVSorter.Storage;
 
-public class SQLiteProvider : IStorageProvider
+/// <summary>
+///     Stores the shows, the episodes and the settings in the SQLite database.
+/// </summary>
+public class SQLiteProvider(TvSorterDbContext dbContext, ILogger<SQLiteProvider> logger) : IStorageProvider
 {
-    /// <summary>
-    /// The database context
-    /// </summary>
-    private readonly TvSorterDbContext dbContext;
+    private readonly TvSorterDbContext dbContext = dbContext;
 
-    /// <summary>
-    ///     Gets the settings.
-    /// </summary>
+    private readonly ILogger<SQLiteProvider> logger = logger;
+
+    /// <inheritdoc />
     public Settings Settings { get; private set; }
 
     /// <inheritdoc />
-    /// <summary>
-    ///     Gets the missing episode settings.
-    /// </summary>
     public MissingEpisodeSettings MissingEpisodeSettings { get; private set; }
 
-    /// <summary>
-    /// Gets a value indicating whether this instance is available.
-    /// </summary>
-    /// <value>
-    ///   <c>true</c> if this instance is available; otherwise, <c>false</c>.
-    /// </value>
+    /// <inheritdoc />
     public bool IsAvailable { get; private set; }
+
+    /// <inheritdoc />
     public event EventHandler<TvShowEventArgs> TvShowAdded;
+
+    /// <inheritdoc />
     public event EventHandler<TvShowEventArgs> TvShowChanged;
+
+    /// <inheritdoc />
     public event EventHandler<TvShowEventArgs> TvShowRemoved;
 
-    private readonly ILogger<SQLiteProvider> logger;
-
-    public SQLiteProvider(TvSorterDbContext dbContext, ILogger<SQLiteProvider> logger)
+    /// <inheritdoc />
+    public async Task InitialiseAsync(CancellationToken cancellationToken = default)
     {
-        this.logger = logger;
-        this.dbContext = dbContext;
-        Initialise();
+        if (IsAvailable)
+        {
+            return;
+        }
+
+        logger.LogInformation("Initialising dataProvider");
+        await dbContext.CreateIfNewAsync(cancellationToken);
+        await LoadSettingsAsync(cancellationToken);
+        IsAvailable = true;
     }
 
-    public IEnumerable<Episode> GetDuplicateEpisodes() => GetEpisodes(x => x > 1);
+    /// <inheritdoc />
+    public Task<List<Episode>> GetDuplicateEpisodesAsync(CancellationToken cancellationToken = default)
+        => GetEpisodesAsync(x => x > 1, cancellationToken);
 
-    public IEnumerable<Episode> GetMissingEpisodes() => GetEpisodes(x => x == 0);
+    /// <inheritdoc />
+    public Task<List<Episode>> GetMissingEpisodesAsync(CancellationToken cancellationToken = default)
+        => GetEpisodesAsync(x => x == 0, cancellationToken);
 
-    public Settings LoadSettings()
+    /// <inheritdoc />
+    public async Task<Settings> LoadSettingsAsync(CancellationToken cancellationToken = default)
     {
-        var missingEpisodeSettings = dbContext.Settings.Find(MissingEpisodeSettings.SETTING_NAME);
+        var missingEpisodeSettings = await FindSettingAsync(MissingEpisodeSettings.SETTING_NAME, cancellationToken);
         if (missingEpisodeSettings == null)
         {
             MissingEpisodeSettings = MissingEpisodeSettings.GetDefault();
-            SaveMissingEpisodeSettings();
+            await SaveMissingEpisodeSettingsAsync(cancellationToken);
         }
         else
         {
             MissingEpisodeSettings = JsonSerializer.Deserialize<MissingEpisodeSettings>(missingEpisodeSettings.SettingValue);
         }
 
-        var generalSettings = dbContext.Settings.Find(Settings.SETTING_NAME);
+        var generalSettings = await FindSettingAsync(Settings.SETTING_NAME, cancellationToken);
         if (generalSettings == null)
         {
             Settings = Settings.GetDefault();
-            SaveSettings();
+            await SaveSettingsAsync(cancellationToken);
         }
         else
         {
@@ -80,87 +88,48 @@ public class SQLiteProvider : IStorageProvider
         return Settings;
     }
 
-    public IEnumerable<TvShow> LoadTvShows() 
-        => dbContext.TvShows.Include(x => x.Episodes).OrderBy(x => x.Name).AsEnumerable();
+    /// <inheritdoc />
+    public Task<List<TvShow>> LoadTvShowsAsync(CancellationToken cancellationToken = default)
+        => dbContext.TvShows.Include(x => x.Episodes).OrderBy(x => x.Name).ToListAsync(cancellationToken);
 
-    public void RemoveShow(TvShow show)
-    {
-        RemoveShowAsync(show).GetAwaiter().GetResult();
-    }
-
+    /// <inheritdoc />
     public async Task RemoveShowAsync(TvShow show, CancellationToken cancellationToken = default)
     {
         dbContext.TvShows.Remove(show);
         await dbContext.SaveChangesAsync(cancellationToken);
-
         OnTvShowRemoved(show);
     }
 
-    public void SaveEpisode(Episode episode)
+    /// <inheritdoc />
+    public async Task SaveEpisodeAsync(Episode episode, CancellationToken cancellationToken = default)
     {
-        if (dbContext.Episodes.Any(x => x.TvdbId == episode.TvdbId))
-        { 
+        if (await dbContext.Episodes.AnyAsync(x => x.TvdbId == episode.TvdbId, cancellationToken))
+        {
             dbContext.Episodes.Update(episode);
-            dbContext.SaveChanges();
         }
         else
         {
-
             dbContext.Episodes.Add(episode);
-            dbContext.SaveChanges();
         }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public void SaveMissingEpisodeSettings()
-    {
-        var missingEpisodeSettings = dbContext.Settings.Find(MissingEpisodeSettings.SETTING_NAME);
-        var missingEpisodeSettingsValue = JsonSerializer.Serialize(MissingEpisodeSettings);
+    /// <inheritdoc />
+    public Task SaveMissingEpisodeSettingsAsync(CancellationToken cancellationToken = default)
+        => SaveSettingAsync(MissingEpisodeSettings.SETTING_NAME, JsonSerializer.Serialize(MissingEpisodeSettings), cancellationToken);
 
-        if (missingEpisodeSettings == null)
-        {
-            dbContext.Add(new Setting { SettingName = MissingEpisodeSettings.SETTING_NAME, SettingValue = missingEpisodeSettingsValue });
-            dbContext.SaveChanges();
-        }
-        else
-        {
-            missingEpisodeSettings.SettingValue = missingEpisodeSettingsValue;
+    /// <inheritdoc />
+    public Task SaveSettingsAsync(CancellationToken cancellationToken = default)
+        => SaveSettingAsync(Settings.SETTING_NAME, JsonSerializer.Serialize(Settings), cancellationToken);
 
-            dbContext.Update(missingEpisodeSettings);
-        }
-
-        dbContext.SaveChanges();
-    }
-
-    public void SaveSettings()
-    {
-        var settings = dbContext.Settings.Find(Settings.SETTING_NAME);
-        var settingsValue = JsonSerializer.Serialize(Settings);
-
-        if (settings == null)
-        {
-            dbContext.Add(new Setting { SettingName = Settings.SETTING_NAME, SettingValue = settingsValue });
-        }
-        else
-        {
-            settings.SettingValue = settingsValue;
-            dbContext.Update(settings);
-        }
-
-        dbContext.SaveChanges();
-    }
-
-    public void SaveShow(TvShow show)
-    {
-        SaveShowAsync(show).GetAwaiter().GetResult();
-    }
-
-    public Task SaveShowAsync(TvShow show, CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public async Task SaveShowAsync(TvShow show, CancellationToken cancellationToken = default)
     {
         logger.LogInformation("Saving {ShowName}", show.Name);
-
-        if (dbContext.TvShows.Any(x => x.TvdbId == show.TvdbId))
+        if (await dbContext.TvShows.AnyAsync(x => x.TvdbId == show.TvdbId, cancellationToken))
         {
-            //dbContext.TvShows.Update(show);
+            // The show is tracked, saving the context saves its changes.
             OnTvShowChanged(show);
         }
         else
@@ -169,60 +138,49 @@ public class SQLiteProvider : IStorageProvider
             OnTvShowAdded(show);
         }
 
-        return dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public void SaveShows(IEnumerable<TvShow> shows) => shows.ToList().ForEach(SaveShow);
-
-    /// <summary>
-    /// Initialises this instance.
-    /// </summary>
-    private void Initialise()
+    /// <inheritdoc />
+    public async Task SaveShowsAsync(IEnumerable<TvShow> shows, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("Initialising dataProvider");
-        LoadSettings();
-        IsAvailable = true;
+        foreach (var show in shows.ToList())
+        {
+            await SaveShowAsync(show, cancellationToken);
+        }
     }
 
-    /// <summary>
-    ///     Fires a TVShow added event.
-    /// </summary>
-    /// <param name="show">
-    ///     The show that was added.
-    /// </param>
+    private ValueTask<Setting> FindSettingAsync(string name, CancellationToken cancellationToken)
+        => dbContext.Settings.FindAsync([name], cancellationToken);
+
+    private async Task SaveSettingAsync(string name, string value, CancellationToken cancellationToken)
+    {
+        var setting = await FindSettingAsync(name, cancellationToken);
+        if (setting == null)
+        {
+            dbContext.Add(new Setting { SettingName = name, SettingValue = value });
+        }
+        else
+        {
+            setting.SettingValue = value;
+            dbContext.Update(setting);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<List<Episode>> GetEpisodesAsync(Func<int, bool> fileCountSelector, CancellationToken cancellationToken)
+    {
+        var shows = await LoadTvShowsAsync(cancellationToken);
+        return shows.SelectMany(x => x.Episodes).Where(x => fileCountSelector(x.FileCount)).ToList();
+    }
+
     private void OnTvShowAdded(TvShow show)
-    => TvShowAdded?.Invoke(this, new TvShowEventArgs(show));
+        => TvShowAdded?.Invoke(this, new TvShowEventArgs(show));
 
-    /// <summary>
-    ///     Fires a TvShowChanged event.
-    /// </summary>
-    /// <param name="show">
-    ///     The show that changed.
-    /// </param>
     private void OnTvShowChanged(TvShow show)
-    => TvShowChanged?.Invoke(this, new TvShowEventArgs(show));
+        => TvShowChanged?.Invoke(this, new TvShowEventArgs(show));
 
-    /// <summary>
-    ///     Fires a TvShowRemoved event.
-    /// </summary>
-    /// <param name="show">
-    ///     The show that was removed.
-    /// </param>
     private void OnTvShowRemoved(TvShow show)
-    => TvShowRemoved?.Invoke(this, new TvShowEventArgs(show));
-
-    /// <summary>
-    ///     Gets the episodes based on the specified function of file count.
-    /// </summary>
-    /// <param name="fileCountSelector">
-    ///     The function to determine if the episode should be selected based on file count.
-    /// </param>
-    /// <returns>
-    ///     The collection of episodes that match the predicate.
-    /// </returns>
-    private IEnumerable<Episode> GetEpisodes(Func<int, bool> fileCountSelector)
-    {
-        var tvshows = LoadTvShows();
-        return tvshows.SelectMany(x => x.Episodes).Where(x => fileCountSelector(x.FileCount));
-    }
+        => TvShowRemoved?.Invoke(this, new TvShowEventArgs(show));
 }

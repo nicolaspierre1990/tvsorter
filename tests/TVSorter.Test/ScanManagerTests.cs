@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using AwesomeAssertions;
 using NSubstitute;
 using TVSorter.Data;
@@ -113,7 +114,7 @@ public class ScanManagerTests : ManagerTestBase
     ///     Tests that an alternate name is added to an existing show.
     /// </summary>
     [Fact]
-    public void AddAlternateName()
+    public async Task AddAlternateName()
     {
         var alpha = TestShows.First();
 
@@ -124,24 +125,24 @@ public class ScanManagerTests : ManagerTestBase
         CreateTestFile(Root, "ShowName.S01E01.avi");
 
         // When the show is saved, alpha should contain ShowName as an alternate name.
-        StorageProvider.When(x => x.SaveShow(alpha))
+        StorageProvider.When(x => x.SaveShowAsync(alpha, Arg.Any<CancellationToken>()))
             .Do(x => Assert.Contains("ShowName", x.Arg<TvShow>().AlternateNames));
 
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
 
         // There should be one result matching Delta Episode 1.
         results.Should().HaveCount(1, "There should be one result.");
         results[0].Show.Should().BeEquivalentTo(alpha, "The show should be Alpha");
 
         // Check that the results were called.
-        StorageProvider.Received(1).SaveShow(alpha);
+        await StorageProvider.Received(1).SaveShowAsync(alpha, Arg.Any<CancellationToken>());
     }
 
     /// <summary>
     ///     Tests the functionality to add unmatched shows.
     /// </summary>
     [Fact]
-    public void AddUnmatchedShow()
+    public async Task AddUnmatchedShow()
     {
         // Create new show and episodes
         var delta = new TvShow { Name = "Delta", FolderName = "Delta", TvdbId = 4 };
@@ -155,13 +156,13 @@ public class ScanManagerTests : ManagerTestBase
 
         // When the show is saved, get the new show. A new one will be created by
         // TvShow.FromSearchResult
-        StorageProvider.When(x => x.SaveShow(Arg.Any<TvShow>())).Do(x => { delta = x.Arg<TvShow>(); });
+        StorageProvider.When(x => x.SaveShowAsync(Arg.Any<TvShow>(), Arg.Any<CancellationToken>())).Do(x => { delta = x.Arg<TvShow>(); });
 
         // Delta should be updated.When it is, add the episode.
-        dataProvider.When(x => x.UpdateShow(delta)).Do(x => { delta.Episodes = [episode1]; });
+        dataProvider.When(x => x.UpdateShowAsync(delta, Arg.Any<CancellationToken>())).Do(x => { delta.Episodes = [episode1]; });
 
         // Search the folder.
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
 
         // There should be one result matching Delta Episode 1.
         results.Should().HaveCount(1, "There should be one result.");
@@ -197,11 +198,11 @@ public class ScanManagerTests : ManagerTestBase
     ///     Tests the scanner ability to detect dual episodes.
     /// </summary>
     [Fact]
-    public void DualEpisodeScanning()
+    public async Task DualEpisodeScanning()
     {
         CreateTestFile(Root, "Alpha.S01E01-02.avi");
 
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
 
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
@@ -226,11 +227,11 @@ public class ScanManagerTests : ManagerTestBase
     [InlineData("s1.e1.s2.e2")]
     [InlineData("2012.01.01.Feb.02.2012")]
     [InlineData("Jan.01.2012.2x2")]
-    public void EpisodeFormatPrecedence(string seasonEpisodeNumber)
+    public async Task EpisodeFormatPrecedence(string seasonEpisodeNumber)
     {
         CreateTestFile(Root, "Alpha." + seasonEpisodeNumber + ".avi");
 
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
 
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
@@ -255,11 +256,11 @@ public class ScanManagerTests : ManagerTestBase
     [InlineData("Alpha.Show")]
     [InlineData("Alpha_Show")]
     [InlineData("Alpha-Show")]
-    public void MatchesShow(string showName)
+    public async Task MatchesShow(string showName)
     {
         CreateTestFile(Root, showName + ".S01E01.avi");
 
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
 
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
@@ -269,12 +270,12 @@ public class ScanManagerTests : ManagerTestBase
     ///     Tests that the program doesn't return matches for files that don't have a season/episode number or date in them.
     /// </summary>
     [Fact]
-    public void NotAnEpisode()
+    public async Task NotAnEpisode()
     {
         CreateTestFile(Root, "Alpha.avi");
         CreateTestFile(Root, "Alpha.S01E01.noext");
 
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
 
         results.Should().HaveCount(0, "There should be one result.");
     }
@@ -283,11 +284,11 @@ public class ScanManagerTests : ManagerTestBase
     ///     Tests the scanner is not scanning recursively when it shouldn't be.
     /// </summary>
     [Fact]
-    public void NotRecursiveScanning()
+    public async Task NotRecursiveScanning()
     {
         var sub = CreateTestDirectory(Root, "Sub");
         CreateTestFile(sub[0], "Alpha.S01E01.avi");
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
         results.Should().HaveCount(0, "There should be one result.");
     }
 
@@ -295,14 +296,14 @@ public class ScanManagerTests : ManagerTestBase
     ///     Tests that the scanner works recursively.
     /// </summary>
     [Fact]
-    public void RecursiveScanner()
+    public async Task RecursiveScanner()
     {
         var sub = CreateTestDirectory(Root, "Sub");
         CreateTestFile(sub[0], "Alpha.S01E01.avi");
 
         StorageProvider.Settings.RecurseSubdirectories = true;
 
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
     }
@@ -311,7 +312,7 @@ public class ScanManagerTests : ManagerTestBase
     ///     Tests the refresh file counts function.
     /// </summary>
     [Fact]
-    public void RefreshFileCountsTest()
+    public async Task RefreshFileCountsTest()
     {
         // Create the folder and files to test.
         var folders = CreateTestDirectory(Root, "Alpha Folder", "Beta Folder");
@@ -319,7 +320,7 @@ public class ScanManagerTests : ManagerTestBase
         TestShows.First(x => x.Name == "Beta Show").Episodes[0].FileCount = 1;
 
         // When save shows is called. Assert that each episode has the correct file count.
-        StorageProvider.SaveShows(
+        await StorageProvider.SaveShowsAsync(
             Arg.Do(
                 new Action<IEnumerable<TvShow>>(
                     x =>
@@ -328,13 +329,14 @@ public class ScanManagerTests : ManagerTestBase
                         shows[0].Episodes[0].FileCount.Should().Be(3);
                         shows[0].Episodes[1].FileCount.Should().Be(1);
                         shows[1].Episodes[0].FileCount.Should().Be(0);
-                    })));
+                    })),
+            Arg.Any<CancellationToken>());
 
         // Refresh the file counts.
-        scanManager.RefreshFileCounts(new[] { Root });
+        await scanManager.RefreshFileCountsAsync(new[] { Root });
 
         // Ensure that the call was made. If it was the delegate above will not have been run.
-        StorageProvider.Received(1).SaveShows(Arg.Any<IEnumerable<TvShow>>());
+        await StorageProvider.Received(1).SaveShowsAsync(Arg.Any<IEnumerable<TvShow>>(), Arg.Any<CancellationToken>());
     }
 
     /// <summary>
@@ -353,11 +355,11 @@ public class ScanManagerTests : ManagerTestBase
     [InlineData("s1.e1")]
     [InlineData("2012.01.01")]
     [InlineData("Jan.01.2012")]
-    public void RefreshFindShow(string seasonEpisodeNumber)
+    public async Task RefreshFindShow(string seasonEpisodeNumber)
     {
         CreateTestFile(Root, "Alpha." + seasonEpisodeNumber + ".avi");
 
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
 
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
@@ -368,11 +370,11 @@ public class ScanManagerTests : ManagerTestBase
     ///     show.
     /// </summary>
     [Fact]
-    public void ResetShow()
+    public async Task ResetShow()
     {
         CreateTestFile(Root, "Alpha.S01E01.avi");
 
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
 
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
@@ -386,11 +388,11 @@ public class ScanManagerTests : ManagerTestBase
     ///     Tests the functionality to reset the show. In this case, the destination show doesn't have the same episode.
     /// </summary>
     [Fact]
-    public void ResetShowNoEpisode()
+    public async Task ResetShowNoEpisode()
     {
         CreateTestFile(Root, "Alpha.S02E02.avi");
 
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
 
         results.Should().HaveCount(1, "There should be one result.");
         scanManager.ResetShow(results[0], TestShows.First(x => x.Name == "Beta Show"));
@@ -402,11 +404,11 @@ public class ScanManagerTests : ManagerTestBase
     ///     Tests the functionality to reset the show. In this case, the destination show doesn't have the same episode.
     /// </summary>
     [Fact]
-    public void ResetShowToNull()
+    public async Task ResetShowToNull()
     {
         CreateTestFile(Root, "Alpha.S02E02.avi");
 
-        var results = scanManager.Refresh(Root);
+        var results = await scanManager.RefreshAsync(Root);
 
         results.Should().HaveCount(1, "There should be one result.");
         scanManager.ResetShow(results[0], null);
@@ -418,7 +420,7 @@ public class ScanManagerTests : ManagerTestBase
     ///     Tests the search new shows function.
     /// </summary>
     [Fact]
-    public void SearchShowTest()
+    public async Task SearchShowTest()
     {
         var gamma = new TvShow { Name = "Gamma", TvdbId = 3, FolderName = "Gamma Folder" };
         var delta = new TvShow { Name = "Delta", TvdbId = 4, FolderName = "Delta Folder" };
@@ -430,21 +432,21 @@ public class ScanManagerTests : ManagerTestBase
         // Create the directories that will be searched.
         CreateTestDirectory(Root, "Alpha Folder", "Beta Folder", "Gamma Folder", "Delta Folder");
 
-        var results = scanManager.SearchNewShows(new[] { Root });
+        var results = await scanManager.SearchNewShowsAsync(new[] { Root });
 
         // Assert that dataProvider.SearchShow was not called for Alpha and Beta since they already exist in storage.
-        dataProvider.DidNotReceive().SearchShowAsync("Alpha Folder", Arg.Any<CancellationToken>());
-        dataProvider.DidNotReceive().SearchShowAsync("Beta Folder", Arg.Any<CancellationToken>());
+        await dataProvider.DidNotReceive().SearchShowAsync("Alpha Folder", Arg.Any<CancellationToken>());
+        await dataProvider.DidNotReceive().SearchShowAsync("Beta Folder", Arg.Any<CancellationToken>());
 
         // Assert that other shows where only searched once.
-        dataProvider.Received(1).SearchShowAsync("Gamma Folder", Arg.Any<CancellationToken>());
-        dataProvider.Received(1).SearchShowAsync("Delta Folder", Arg.Any<CancellationToken>());
+        await dataProvider.Received(1).SearchShowAsync("Gamma Folder", Arg.Any<CancellationToken>());
+        await dataProvider.Received(1).SearchShowAsync("Delta Folder", Arg.Any<CancellationToken>());
 
         // Ensure that there were only 2 calls in total.
-        dataProvider.ReceivedWithAnyArgs(2).SearchShowAsync(default, default);
+        await dataProvider.ReceivedWithAnyArgs(2).SearchShowAsync(default, default);
 
         // Ensure that the Gamma show was saved as there was only one result.
-        StorageProvider.Received(1).SaveShow(gamma);
+        await StorageProvider.Received(1).SaveShowAsync(gamma, Arg.Any<CancellationToken>());
 
         // Should only have the Delta show in the results.
         results.Count.Should().Be(1);

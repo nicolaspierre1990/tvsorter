@@ -96,7 +96,8 @@ public class TvShowRepository : ITvShowRepository
     /// <param name="show">
     ///     The show to delete.
     /// </param>
-    public void Delete(TvShow show) => storageProvider.RemoveShow(show);
+    public Task DeleteAsync(TvShow show, CancellationToken cancellationToken = default)
+        => storageProvider.RemoveShowAsync(show, cancellationToken);
 
     /// <summary>
     ///     Saves the specified show.
@@ -104,8 +105,6 @@ public class TvShowRepository : ITvShowRepository
     /// <param name="show">
     ///     The show to save.
     /// </param>
-    public void Save(TvShow show) => storageProvider.SaveShow(show);
-
     public Task SaveAsync(TvShow show, CancellationToken cancellationToken = default) 
         => storageProvider.SaveShowAsync(show, cancellationToken);
 
@@ -115,21 +114,12 @@ public class TvShowRepository : ITvShowRepository
     /// <param name="show">
     ///     The show to update.
     /// </param>
-    public void Update(TvShow show)
+    public async Task<TvShow> UpdateAsync(TvShow show, CancellationToken cancellationToken = default)
     {
-        dataProvider.UpdateShow(show);
+        await dataProvider.UpdateShowAsync(show, cancellationToken);
         LockIfNoEpisodes(show);
-        Save(show);
-    }
-
-    public Task<TvShow> UpdateAsync(TvShow show, CancellationToken cancellationToken = default)
-    {
-        return dataProvider.UpdateShowAsync(show, cancellationToken).ContinueWith(t =>
-        {
-            LockIfNoEpisodes(show);
-            Save(show);
-            return show;
-        }, cancellationToken);
+        await SaveAsync(show, cancellationToken);
+        return show;
     }
 
     /// <summary>
@@ -138,7 +128,8 @@ public class TvShowRepository : ITvShowRepository
     /// <returns>
     ///     The full list of TV Shows.
     /// </returns>
-    public IEnumerable<TvShow> GetTvShows() => storageProvider.LoadTvShows();
+    public Task<List<TvShow>> GetTvShowsAsync(CancellationToken cancellationToken = default)
+        => storageProvider.LoadTvShowsAsync(cancellationToken);
 
     /// <summary>
     ///     Searches for new shows.
@@ -149,8 +140,6 @@ public class TvShowRepository : ITvShowRepository
     /// <returns>
     ///     The results of the search.
     /// </returns>
-    public List<TvShow> SearchShow(string name) => SearchShowAsync(name).GetAwaiter().GetResult();
-
     public Task<List<TvShow>> SearchShowAsync(string name, CancellationToken cancellationToken = default) => dataProvider.SearchShowAsync(name, cancellationToken);
 
     /// <summary>
@@ -159,12 +148,12 @@ public class TvShowRepository : ITvShowRepository
     /// <param name="shows">
     ///     The shows to update.
     /// </param>
-    public void UpdateShows(IList<TvShow> shows)
+    public async Task UpdateShowsAsync(IList<TvShow> shows, CancellationToken cancellationToken = default)
     {
-        foreach (var show in dataProvider.UpdateShows(shows))
+        foreach (var show in await dataProvider.UpdateShowsAsync(shows, cancellationToken))
         {
             LockIfNoEpisodes(show);
-            Save(show);
+            await SaveAsync(show, cancellationToken);
         }
     }
 
@@ -226,9 +215,4 @@ public class TvShowRepository : ITvShowRepository
     ///     The arguments of the event.
     /// </param>
     private void OnTvShowRemoved(object sender, TvShowEventArgs e) => TvShowRemoved?.Invoke(sender, e);
-
-    public Task<IEnumerable<TvShow>> GetTvShowsAsync(CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(storageProvider.LoadTvShows());
-    }
 }

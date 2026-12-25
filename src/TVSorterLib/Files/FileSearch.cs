@@ -57,17 +57,20 @@ public class FileSearch(
     /// <summary>
     ///     Refreshes the file counts of the episodes.
     /// </summary>
-    public void RefreshFileCounts() => scanManager.RefreshFileCounts();
+    public Task RefreshFileCountsAsync(CancellationToken cancellationToken = default)
+        => scanManager.RefreshFileCountsAsync(cancellationToken);
 
     /// <summary>
     ///     Copies the checked file results.
     /// </summary>
-    public void Copy() => fileManager.CopyFile(Results.Where(x => x.Checked).ToList());
+    public Task CopyAsync(CancellationToken cancellationToken = default)
+        => fileManager.CopyFileAsync(Results.Where(x => x.Checked).ToList(), cancellationToken: cancellationToken);
 
     /// <summary>
     ///     Moves the checked file results.
     /// </summary>
-    public void Move() => fileManager.MoveFile(Results.Where(x => x.Checked).ToList());
+    public Task MoveAsync(CancellationToken cancellationToken = default)
+        => fileManager.MoveFileAsync(Results.Where(x => x.Checked).ToList(), cancellationToken: cancellationToken);
 
     /// <summary>
     ///     Performs a search.
@@ -75,15 +78,7 @@ public class FileSearch(
     /// <param name="subDirectory">
     ///     The sub directory to search.
     /// </param>
-    public void Search(string subDirectory)
-    {
-        subDirectory ??= Path.DirectorySeparatorChar.ToString(CultureInfo.InvariantCulture);
-
-        Results = scanManager.Refresh(subDirectory);
-        logger.LogInformation("Scan complete. Found {FileCount} files.", Results.Count);
-    }
-
-    public async Task SearchAsync(string subDirectory, CancellationToken cancellationToken)
+    public async Task SearchAsync(string subDirectory, CancellationToken cancellationToken = default)
     {
         subDirectory ??= Path.DirectorySeparatorChar.ToString(CultureInfo.InvariantCulture);
         Results = await scanManager.RefreshAsync(subDirectory, cancellationToken);

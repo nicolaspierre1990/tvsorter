@@ -39,7 +39,8 @@ public interface ITvShowRepository
     ///     Deletes the specified show.
     /// </summary>
     /// <param name="show">The show to delete.</param>
-    void Delete(TvShow show);
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task DeleteAsync(TvShow show, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Creates a TV show from the specified search result TV show.
@@ -51,39 +52,37 @@ public interface ITvShowRepository
     /// <summary>
     ///     Gets a collection of all the TV Shows.
     /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The collection of TV shows.</returns>
-    IEnumerable<TvShow> GetTvShows();
-
-    Task<IEnumerable<TvShow>> GetTvShowsAsync(CancellationToken cancellationToken = default);
+    Task<List<TvShow>> GetTvShowsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Saves the specified TV Show.
     /// </summary>
     /// <param name="show">The show to save.</param>
-    void Save(TvShow show);
-
+    /// <param name="cancellationToken">The cancellation token.</param>
     Task SaveAsync(TvShow show, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Searches for shows with the specified name.
     /// </summary>
     /// <param name="name">The name of the show to search.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The collection of search results.</returns>
-    List<TvShow> SearchShow(string name);
-
     Task<List<TvShow>> SearchShowAsync(string name, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Updates the data of the specified show.
     /// </summary>
     /// <param name="show">The show to update.</param>
-    void Update(TvShow show);
-
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The updated show.</returns>
     Task<TvShow> UpdateAsync(TvShow show, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Updates the specified collection of show's data.
     /// </summary>
     /// <param name="shows">The collection of shows to update.</param>
-    void UpdateShows(IList<TvShow> shows);
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task UpdateShowsAsync(IList<TvShow> shows, CancellationToken cancellationToken = default);
 }

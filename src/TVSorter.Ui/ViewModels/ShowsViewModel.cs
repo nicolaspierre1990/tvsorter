@@ -211,10 +211,10 @@ public class ShowsViewModel : ViewModelBase
             _logger.LogInformation("Starting update all shows operation");
 
             var unlockedShows = _allShows.Where(x => !x.Locked).ToList();
-            await Task.Run(() => _showRepository.UpdateShows(unlockedShows));
+            await Task.Run(() => _showRepository.UpdateShowsAsync(unlockedShows));
 
             // Reload shows to reflect updates
-            var shows = await Task.Run(() => _showRepository.GetTvShows());
+            var shows = await Task.Run(() => _showRepository.GetTvShowsAsync());
             _allShows = new ObservableCollection<TvShow>(shows);
             ApplyFilter();
 
@@ -376,7 +376,7 @@ public class ShowsViewModel : ViewModelBase
             _logger.LogInformation("Deleting show: {ShowName} (ID: {TvdbId})",
                 SelectedShow.Name, SelectedShow.TvdbId);
 
-            _showRepository.Delete(SelectedShow);
+            await _showRepository.DeleteAsync(SelectedShow, cts.Token);
 
             await LoadShowsAsync(cts.Token);
         }
@@ -402,10 +402,11 @@ public class ShowsViewModel : ViewModelBase
                 SelectedShow.Name, SelectedShow.TvdbId);
 
             // Update the show data from TVDB
-            await Task.Run(() => _showRepository.Update(SelectedShow));
+            var show = SelectedShow;
+            await Task.Run(() => _showRepository.UpdateAsync(show));
 
             // Reload the show from repository to get updated data
-            var shows = await Task.Run(() => _showRepository.GetTvShows());
+            var shows = await Task.Run(() => _showRepository.GetTvShowsAsync());
             var updatedShow = shows.FirstOrDefault(s => s.TvdbId == SelectedShow.TvdbId);
 
             if (updatedShow != null)
@@ -449,7 +450,7 @@ public class ShowsViewModel : ViewModelBase
             await dialogTask;
             // Refresh shows after adding new ones
             SetIsBusy(true);
-            var shows = await Task.Run(() => _showRepository.GetTvShows()); 
+            var shows = await Task.Run(() => _showRepository.GetTvShowsAsync());
             _allShows = new ObservableCollection<TvShow>(shows);
             ApplyFilter();
             SetIsBusy(false);
@@ -458,7 +459,7 @@ public class ShowsViewModel : ViewModelBase
 
     private async Task LoadShowsAsync(CancellationToken cancellationToken)
     {
-        var shows = await Task.Run(() => _showRepository.GetTvShows());
+        var shows = await Task.Run(() => _showRepository.GetTvShowsAsync(cancellationToken), cancellationToken);
         _allShows = new ObservableCollection<TvShow>(shows);
         Shows = new ObservableCollection<TvShow>(shows);
         _sorterSettings = await _settingsRepository.LoadSettingsAsync<Settings>(Settings.SETTING_NAME, cancellationToken);

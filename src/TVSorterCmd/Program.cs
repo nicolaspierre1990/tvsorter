@@ -33,7 +33,7 @@ internal static class Program
     /// <returns>
     ///     0 if the command succeeded.
     /// </returns>
-    public static int Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
         // For the borders of the tables and the progress bar.
         Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -82,7 +82,7 @@ internal static class Program
             });
         });
 
-        var exitCode = app.Run(args);
+        var exitCode = await app.RunAsync(args);
 
         // A command that finished can still have failed on some files or shows, the library logs those.
         return exitCode == 0 && ConsoleReporter.ErrorCount > 0 ? 1 : exitCode;

@@ -8,6 +8,8 @@
 // --------------------------------------------------------------------------------------------------------------------
 
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using TVSorter.Model;
 
 namespace TVSorter.Files;
@@ -26,7 +28,10 @@ public interface IFileManager
     /// <param name="overwrite">
     ///     Whether to replace a destination file that already exists. Such a file is skipped otherwise.
     /// </param>
-    void CopyFile(IEnumerable<FileResult> files, bool overwrite = false);
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
+    Task CopyFileAsync(IEnumerable<FileResult> files, bool overwrite = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Performs a move file operation.
@@ -37,7 +42,10 @@ public interface IFileManager
     /// <param name="overwrite">
     ///     Whether to replace a destination file that already exists. Such a file is skipped otherwise.
     /// </param>
-    void MoveFile(IEnumerable<FileResult> files, bool overwrite = false);
+    /// <param name="cancellationToken">
+    ///     The cancellation token.
+    /// </param>
+    Task MoveFileAsync(IEnumerable<FileResult> files, bool overwrite = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Checks whether the file that a result would be sorted to already exists.

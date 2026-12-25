@@ -44,11 +44,9 @@ public class SplashScreenViewModel : ViewModelBase
             ProgressText = "Loading DataProvider";
             _logger.LogInformation("Loading DataProvider");
 
-            // Wait for storage provider to be available
-            while (!_storageProvider.IsAvailable)
-            {
-                await Task.Delay(100);
-            }
+            // Creates the database if there is none yet and loads the settings. Off the UI thread:
+            // SQLite does its work synchronously, also behind the async methods.
+            await Task.Run(() => _storageProvider.InitialiseAsync());
 
             ProgressValue = 80;
             ProgressText = "Loading Data";

@@ -9,6 +9,8 @@
 
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -62,7 +64,7 @@ public class FileManager(
     /// <summary>
     ///     The settings.
     /// </summary>
-    private readonly Settings settings = storageProvider.Settings;
+    private Settings settings => storageProvider.Settings;
 
     /// <summary>
     ///     The storage provider.
@@ -75,10 +77,10 @@ public class FileManager(
     /// <param name="files">
     ///     The files to copy.
     /// </param>
-    public void CopyFile(IEnumerable<FileResult> files, bool overwrite = false)
+    public Task CopyFileAsync(IEnumerable<FileResult> files, bool overwrite = false, CancellationToken cancellationToken = default)
     {
         var destination = settings.DefaultDestinationDirectory;
-        ProcessFiles(files, SortType.Copy, new DirectoryInfoWrap(destination), overwrite);
+        return ProcessFilesAsync(files, SortType.Copy, new DirectoryInfoWrap(destination), overwrite, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -105,10 +107,10 @@ public class FileManager(
     /// <param name="files">
     ///     The files to move.
     /// </param>
-    public void MoveFile(IEnumerable<FileResult> files, bool overwrite = false)
+    public Task MoveFileAsync(IEnumerable<FileResult> files, bool overwrite = false, CancellationToken cancellationToken = default)
     {
         var destination = settings.DefaultDestinationDirectory;
-        ProcessFiles(files, SortType.Move, new DirectoryInfoWrap(destination), overwrite);
+        return ProcessFilesAsync(files, SortType.Move, new DirectoryInfoWrap(destination), overwrite, cancellationToken);
     }
 
     /// <summary>
@@ -126,11 +128,12 @@ public class FileManager(
     /// <param name="overwrite">
     ///     Whether to replace a destination file that already exists. Such a file is skipped otherwise.
     /// </param>
-    internal void ProcessFiles(
+    internal async Task ProcessFilesAsync(
         IEnumerable<FileResult> files,
         SortType type,
         IDirectoryInfo defaultDestination,
-        bool overwrite = false)
+        bool overwrite = false,
+        CancellationToken cancellationToken = default)
     {
         // Materialised to know how many files there are for the progress.
         var fileList = files.ToList();
@@ -138,6 +141,7 @@ public class FileManager(
 
         foreach (var file in fileList)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             TaskProgress.Report(this, processed++, fileList.Count, file.InputFile?.Name);
 
             if (file.Incomplete)
@@ -146,7 +150,7 @@ public class FileManager(
                 continue;
             }
 
-            ProcessFile(type, file, GetShowDestination(file, defaultDestination), overwrite);
+            await ProcessFileAsync(type, file, GetShowDestination(file, defaultDestination), overwrite, cancellationToken);
         }
 
         TaskProgress.Report(this, fileList.Count, fileList.Count);
@@ -189,10 +193,11 @@ public class FileManager(
     /// <returns>
     ///     A value indicating whether the ProcessFile operation should continue or not.
     /// </returns>
-    private bool HandleRenameAndOverwrite(
+    private async Task<(bool Proceed, IFileInfo DestinationInfo)> HandleRenameAndOverwriteAsync(
         FileResult file,
         IDirectoryInfo destination,
-        ref IFileInfo destinationInfo)
+        IFileInfo destinationInfo,
+        CancellationToken cancellationToken)
     {
         // If the directory didn't exist then check it for the episode.
         var containsOverwriteKeyword = file.ContainsKeyword(settings.OverwriteKeywords);
@@ -201,7 +206,8 @@ public class FileManager(
         if (settings.RenameIfExists || containsOverwriteKeyword)
         {
             // Get the files that are already in the destination directory.
-            var results = scanManager.SearchDestinationFolder(destinationInfo.Directory)
+            var existing = await scanManager.SearchDestinationFolderAsync(destinationInfo.Directory, cancellationToken);
+            var results = existing
                 .Where(x => x.Episodes != null && !x.Episodes.Where((t, i) => !file.Episodes[i].Equals(t)).Any())
                 .ToList();
 
@@ -216,7 +222,7 @@ public class FileManager(
                         foreach (var episode in result.Episodes)
                         {
                             episode.FileCount--;
-                            episode.Save(storageProvider);
+                            await storageProvider.SaveEpisodeAsync(episode, cancellationToken);
                         }
                     }
                 }
@@ -234,7 +240,7 @@ public class FileManager(
                         results[0].InputFile.MoveTo(destinationInfo.FullName);
                         logger.LogInformation("Renamed {OldName} to {NewName}", originalName.Truncate(30), destinationInfo.Name.Truncate(30));
 
-                        return false;
+                        return (false, destinationInfo);
                     }
                 }
             }
@@ -243,7 +249,7 @@ public class FileManager(
             destinationInfo = fileResultManager.GetFullPath(file, destination);
         }
 
-        return true;
+        return (true, destinationInfo);
     }
 
     /// <summary>
@@ -261,7 +267,12 @@ public class FileManager(
     /// <param name="overwrite">
     ///     Whether to replace the destination file if it already exists.
     /// </param>
-    private void ProcessFile(SortType type, FileResult file, IDirectoryInfo destination, bool overwrite)
+    private async Task ProcessFileAsync(
+        SortType type,
+        FileResult file,
+        IDirectoryInfo destination,
+        bool overwrite,
+        CancellationToken cancellationToken)
     {
         string originalFileName = file.InputFile.Name;
         var destinationInfo = fileResultManager.GetFullPath(file, destination);
@@ -271,7 +282,8 @@ public class FileManager(
         }
         else
         {
-            if (!HandleRenameAndOverwrite(file, destination, ref destinationInfo))
+            (var proceed, destinationInfo) = await HandleRenameAndOverwriteAsync(file, destination, destinationInfo, cancellationToken);
+            if (!proceed)
             {
                 return;
             }
@@ -325,7 +337,7 @@ public class FileManager(
                 episode.FileCount++;
             }
 
-            episode.Save(storageProvider);
+            await storageProvider.SaveEpisodeAsync(episode, cancellationToken);
         }
     }
 

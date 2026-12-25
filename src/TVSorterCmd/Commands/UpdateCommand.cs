@@ -3,6 +3,7 @@ using Spectre.Console.Cli;
 using System.ComponentModel;
 using TVSorter.Cmd.Infrastructure;
 using TVSorter.Repository;
+using TVSorter.Storage;
 
 namespace TVSorter.Cmd.Commands;
 
@@ -10,7 +11,8 @@ namespace TVSorter.Cmd.Commands;
 ///     Updates the episode data of one show, or of all the unlocked shows.
 /// </summary>
 [Description("Updates the episode data of a show, or of all the unlocked shows.")]
-internal sealed class UpdateCommand(ITvShowRepository tvShowRepository) : Command<UpdateCommand.Settings>
+internal sealed class UpdateCommand(ITvShowRepository tvShowRepository, IStorageProvider storageProvider)
+    : AsyncCommand<UpdateCommand.Settings>
 {
     internal sealed class Settings : LogSettings
     {
@@ -19,9 +21,12 @@ internal sealed class UpdateCommand(ITvShowRepository tvShowRepository) : Comman
         public string? Show { get; init; }
     }
 
-    public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
-        var shows = tvShowRepository.GetTvShows().ToList();
+        // Loads the settings that the update works with.
+        await storageProvider.InitialiseAsync(cancellationToken);
+
+        var shows = await tvShowRepository.GetTvShowsAsync(cancellationToken);
 
         if (string.IsNullOrWhiteSpace(settings.Show))
         {
@@ -32,7 +37,9 @@ internal sealed class UpdateCommand(ITvShowRepository tvShowRepository) : Comman
                 return 0;
             }
 
-            ConsoleReporter.RunWithProgress("Updating all shows", () => tvShowRepository.UpdateShows(unlocked));
+            await ConsoleReporter.RunWithProgressAsync(
+                "Updating all shows",
+                () => tvShowRepository.UpdateShowsAsync(unlocked, cancellationToken));
             AnsiConsole.MarkupLine($"Done: updated {unlocked.Count} shows.");
             return 0;
         }
@@ -44,7 +51,9 @@ internal sealed class UpdateCommand(ITvShowRepository tvShowRepository) : Comman
             return 1;
         }
 
-        ConsoleReporter.RunWithProgress($"Updating {show.Name}", () => tvShowRepository.Update(show));
+        await ConsoleReporter.RunWithProgressAsync(
+            $"Updating {show.Name}",
+            () => tvShowRepository.UpdateAsync(show, cancellationToken));
         AnsiConsole.MarkupLine($"Done: updated {Markup.Escape(show.Name)}.");
         return 0;
     }
