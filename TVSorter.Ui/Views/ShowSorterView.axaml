@@ -4,6 +4,7 @@
 			 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 			 xmlns:controls="clr-namespace:TVSorter.Ui.Controls"
 			 xmlns:vm="using:TVSorter.Ui.ViewModels"
+			 xmlns:models="using:TVSorter.Ui.Models"
 			 mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
 			 x:Class="TVSorter.Ui.Views.ShowSorterView"
 			 x:DataType="vm:ShowSorterViewModel">
@@ -28,7 +29,14 @@
 				</Style>
 			</DataGrid.Styles>
 			<DataGrid.Columns>
-				<DataGridCheckBoxColumn Binding="{Binding IsChecked}" Width="40" CanUserResize="False" CanUserSort="False" IsReadOnly="False"/>
+				<!-- A template column: its check box updates IsChecked on click, a check box column only once the cell edit is committed. -->
+				<DataGridTemplateColumn Width="40" CanUserResize="False" CanUserSort="False">
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate x:DataType="models:FileResultItem">
+							<CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" HorizontalAlignment="Center" MinWidth="0"/>
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
 				<DataGridTextColumn Header="File Path" Binding="{Binding InputFileName}" Width="*" IsReadOnly="True"/>
 				<DataGridTextColumn Header="Show Name" Binding="{Binding ShowName}" Width="200" IsReadOnly="True"/>
 				<DataGridTextColumn Header="Episode Name" Binding="{Binding EpisodeName}" Width="200" IsReadOnly="True"/>

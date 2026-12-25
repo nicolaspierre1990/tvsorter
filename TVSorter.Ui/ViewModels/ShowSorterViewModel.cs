@@ -27,6 +27,7 @@ public class ShowSorterViewModel : ViewModelBase
     private readonly IFileManager _fileManager;
     private ObservableCollection<FileResultItem> _fileResults = new ObservableCollection<FileResultItem>();
     private Settings _sorterSettings;
+    private int _checkedCount;
     public ICommand ScanFoldersCommand { get; set; }
     public ICommand SortShowsCommand { get; set; }
     public ICommand SetShowCommand { get; set; }
@@ -37,8 +38,37 @@ public class ShowSorterViewModel : ViewModelBase
     public ObservableCollection<FileResultItem> FileResults
     {
         get => _fileResults;
-        set => this.RaiseAndSetIfChanged(ref _fileResults, value);
+        set
+        {
+            foreach (var item in _fileResults)
+            {
+                item.PropertyChanged -= OnFileResultItemChanged;
+            }
+
+            this.RaiseAndSetIfChanged(ref _fileResults, value);
+
+            foreach (var item in _fileResults)
+            {
+                item.PropertyChanged += OnFileResultItemChanged;
+            }
+
+            UpdateCounts();
+        }
     }
+
+    /// <summary>
+    ///     Gets the number of checked file results, the commands are enabled from it.
+    /// </summary>
+    public int CheckedCount
+    {
+        get => _checkedCount;
+        private set => this.RaiseAndSetIfChanged(ref _checkedCount, value);
+    }
+
+    /// <summary>
+    ///     Gets a value indicating whether the last scan found any files.
+    /// </summary>
+    public bool HasResults => _fileResults.Count > 0;
 
     public ShowSorterViewModel(
         ILogger<ShowSorterViewModel> logger,
@@ -57,17 +87,36 @@ public class ShowSorterViewModel : ViewModelBase
         _fileManager = fileManager;
 
         ScanFoldersCommand = ReactiveCommand.CreateFromTask(ScanFoldersAsync);
-        SortShowsCommand = ReactiveCommand.CreateFromTask(SortShowsAsync/*, this.WhenAnyValue(x => x.FileResults.Any(f => f.IsChecked))*/);
-        SelectAllCommand = ReactiveCommand.CreateFromTask(() => ToggleSelect(true));
-        UnselectAllCommand = ReactiveCommand.CreateFromTask(() => ToggleSelect(false));
-        SetShowCommand = ReactiveCommand.CreateFromTask(SetShowAsync);
-        SetEpisodeCommand = ReactiveCommand.CreateFromTask(SetEpisodeAsync);
+        // As in the WinForms app: the actions need a checked file, set episode exactly one.
+        var anyChecked = this.WhenAnyValue(x => x.CheckedCount, (int count) => count > 0);
+        var oneChecked = this.WhenAnyValue(x => x.CheckedCount, (int count) => count == 1);
+        var hasResults = this.WhenAnyValue(x => x.HasResults);
+
+        SortShowsCommand = ReactiveCommand.CreateFromTask(SortShowsAsync, anyChecked);
+        SelectAllCommand = ReactiveCommand.CreateFromTask(() => ToggleSelect(true), hasResults);
+        UnselectAllCommand = ReactiveCommand.CreateFromTask(() => ToggleSelect(false), anyChecked);
+        SetShowCommand = ReactiveCommand.CreateFromTask(SetShowAsync, anyChecked);
+        SetEpisodeCommand = ReactiveCommand.CreateFromTask(SetEpisodeAsync, oneChecked);
     }
 
 
     public override async Task InitializeView(CancellationToken cancellationToken)
     {
         _sorterSettings = await _settingsRepository.LoadSettingsAsync<Settings>(Settings.SETTING_NAME, cancellationToken);
+    }
+
+    private void OnFileResultItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FileResultItem.IsChecked))
+        {
+            UpdateCounts();
+        }
+    }
+
+    private void UpdateCounts()
+    {
+        CheckedCount = _fileResults.Count(x => x.IsChecked);
+        this.RaisePropertyChanged(nameof(HasResults));
     }
 
     private async Task ScanFoldersAsync()
