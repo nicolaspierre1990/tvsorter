@@ -150,7 +150,6 @@ public class MissingDuplicateEpisodeViewModel : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "{Message}", errorMessage);
-            Logger.OnLogMessage(this, errorMessage, LogType.Error);
         }
         finally
         {

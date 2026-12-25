@@ -7,6 +7,7 @@
 // </summary>
 // --------------------------------------------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,8 +35,8 @@ public class ScanManagerTests : ManagerTestBase
         Setup();
 
         dataProvider = Substitute.For<IDataProvider>();
-        tvShowRepository = new TvShowRepository(StorageProvider, dataProvider);
-        scanManager = new ScanManager(StorageProvider, dataProvider, tvShowRepository);
+        tvShowRepository = new TvShowRepository(StorageProvider, dataProvider, NullLogger<TvShowRepository>.Instance);
+        scanManager = new ScanManager(StorageProvider, dataProvider, tvShowRepository, NullLogger<ScanManager>.Instance);
     }
 
     /// <summary>

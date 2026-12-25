@@ -34,7 +34,7 @@ public class SplashScreenViewModel : ViewModelBase
 
     public string Version => App.CurrentVersion;
 
-    public string Copyright => $"© 2012 - {DateTime.Now.Year}";
+    public string Copyright => $"ï¿½ 2012 - {DateTime.Now.Year}";
 
     public async Task InitializeAsync()
     {

@@ -2,13 +2,16 @@
 using Avalonia.Controls;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ReactiveUI.Avalonia;
 using Serilog;
+using Serilog.Events;
 using System;
 using System.IO;
 using System.Reflection;
 using TheTvdbDotNet;
 using TVSorter.Ui.DependencyInjection;
+using TVSorter.Ui.Logging;
 
 namespace TVSorter.Ui;
 
@@ -16,14 +19,24 @@ internal class Program
 {
     private static readonly string LogFolder = Path.Combine(Environment.CurrentDirectory, "logs");
 
+    private const string LogFileTemplate =
+        "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}";
+
     // Initialization code. Don't use any Avalonia, third-party APIs or any
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
     [STAThread]
     public static void Main(string[] args)
     {
+        // Everything the application and the library log goes through this logger: to the log file,
+        // and from Information up to the user interface.
         var logger = new LoggerConfiguration()
-            .WriteTo.File(Path.Combine(LogFolder, "application-log-.txt"), rollingInterval: RollingInterval.Day)
+            .MinimumLevel.Debug()
+            .WriteTo.File(
+                Path.Combine(LogFolder, "application-log-.txt"),
+                rollingInterval: RollingInterval.Day,
+                outputTemplate: LogFileTemplate)
+            .WriteTo.Sink(LogFeed.Instance, LogEventLevel.Information)
             .Enrich.FromLogContext()
             .Enrich.WithMachineName()
             .Enrich.WithThreadId()
@@ -31,7 +44,7 @@ internal class Program
 
         try
         {
-            logger.Verbose("Starting TVSorter application {version}", Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0.0");
+            logger.Information("Starting TVSorter application {Version}", Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0.0");
 
             using var services = BuildServices(logger);
             App.Services = services;
@@ -53,7 +66,7 @@ internal class Program
     ///     Builds the application's services: configuration, logging, the TheTVDB client, the library
     ///     and the view models.
     /// </summary>
-    private static ServiceProvider BuildServices(ILogger logger)
+    private static ServiceProvider BuildServices(Serilog.ILogger logger)
     {
         IConfiguration configuration = new ConfigurationBuilder()
             .SetBasePath(Environment.CurrentDirectory)
@@ -65,7 +78,8 @@ internal class Program
 
         var services = new ServiceCollection();
         services.AddSingleton(configuration);
-        services.AddAppLogging(logger);
+        // The services take an ILogger<T>, Serilog writes what they log.
+        services.AddLogging(builder => builder.AddSerilog(logger).SetMinimumLevel(LogLevel.Debug));
         services.AddTheTvdbDotNet(apiKey);
         services.AddTvSorterLib();
         services.AddViewModels();

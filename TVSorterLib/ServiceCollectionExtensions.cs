@@ -19,6 +19,9 @@ namespace TVSorter;
 /// <summary>
 ///     Registers the services of the library.
 /// </summary>
+/// <remarks>
+///     The services take an <c>ILogger&lt;T&gt;</c>, so the application has to add logging to the service collection.
+/// </remarks>
 public static class ServiceCollectionExtensions
 {
     /// <summary>

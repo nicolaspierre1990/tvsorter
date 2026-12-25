@@ -7,6 +7,7 @@
 // </summary>
 // --------------------------------------------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -42,9 +43,12 @@ namespace TVSorter.Files;
 public class FileManager(
     IStorageProvider storageProvider,
     IScanManager scanManager,
-    IFileResultManager fileResultManager)
+    IFileResultManager fileResultManager,
+    ILogger<FileManager> logger)
     : IFileManager
 {
+    private readonly ILogger<FileManager> logger = logger;
+
     /// <summary>
     ///     The file result manager.
     /// </summary>
@@ -113,11 +117,7 @@ public class FileManager(
 
             if (file.Incomplete)
             {
-                Logger.OnLogMessage(
-                    this,
-                    "Skipping {0}. Not enough information.",
-                    LogType.Error,
-                    file.InputFile.Name.Truncate());
+                logger.LogError("Skipping {FileName}. Not enough information.", file.InputFile.Name.Truncate());
                 continue;
             }
 
@@ -150,11 +150,7 @@ public class FileManager(
                 .Equals(settings.SourceDirectory.TrimEnd(Path.DirectorySeparatorChar)))
             {
                 file.InputFile.Directory.Delete(true);
-                Logger.OnLogMessage(
-                    this,
-                    "Delete directory: {0}",
-                    LogType.Info,
-                    file.InputFile.DirectoryName.Truncate());
+                logger.LogInformation("Delete directory: {Directory}", file.InputFile.DirectoryName.Truncate());
             }
         }
     }
@@ -217,12 +213,7 @@ public class FileManager(
                     {
                         var originalName = results[0].InputFile.Name;
                         results[0].InputFile.MoveTo(destinationInfo.FullName);
-                        Logger.OnLogMessage(
-                            this,
-                            "Renamed {0} to {1}",
-                            LogType.Info,
-                            originalName.Truncate(30),
-                            destinationInfo.Name.Truncate(30));
+                        logger.LogInformation("Renamed {OldName} to {NewName}", originalName.Truncate(30), destinationInfo.Name.Truncate(30));
 
                         return false;
                     }
@@ -266,11 +257,7 @@ public class FileManager(
 
         if (destinationInfo.Exists)
         {
-            Logger.OnLogMessage(
-                this,
-                "Skipping {0}. Already exists.",
-                LogType.Info,
-                destinationInfo.Name.Truncate());
+            logger.LogInformation("Skipping {FileName}. Already exists.", destinationInfo.Name.Truncate());
             return;
         }
 
@@ -278,7 +265,7 @@ public class FileManager(
         {
             case SortType.Move:
                 file.InputFile.MoveTo(destinationInfo.FullName);
-                Logger.OnLogMessage(this, "Moved {0}", LogType.Info, file.InputFile.Name.Truncate());
+                logger.LogInformation("Moved {FileName}", file.InputFile.Name.Truncate());
                 if (settings.DeleteEmptySubdirectories)
                 {
                     DeleteEmptySubdirectories(file);
@@ -287,7 +274,7 @@ public class FileManager(
                 break;
             case SortType.Copy:
                 file.InputFile.CopyTo(destinationInfo.FullName);
-                Logger.OnLogMessage(this, "Copied {0}", LogType.Info, file.InputFile.Name.Truncate());
+                logger.LogInformation("Copied {FileName}", file.InputFile.Name.Truncate());
                 break;
         }
 

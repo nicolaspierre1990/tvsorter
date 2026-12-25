@@ -1,9 +1,12 @@
-﻿using System.IO;
+﻿using Microsoft.Extensions.Logging;
+using System.IO;
 
 namespace TVSorter.Data.TvdbV2;
 
-public class StreamWriter : IStreamWriter
+public class StreamWriter(ILogger<StreamWriter> logger) : IStreamWriter
 {
+    private readonly ILogger<StreamWriter> logger = logger;
+
     /// <summary>
     /// Writes the stream.
     /// </summary>
@@ -18,9 +21,9 @@ public class StreamWriter : IStreamWriter
             using var fileStream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write);
             stream.CopyTo(fileStream);
         }
-        catch (IOException)
+        catch (IOException ex)
         {
-            Logger.OnLogMessage(this, "Failed to write stream", LogType.Info);
+            logger.LogWarning(ex, "Failed to write {Path}", path);
         }
     }
 }

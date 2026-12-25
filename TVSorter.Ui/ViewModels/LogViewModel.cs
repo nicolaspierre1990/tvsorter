@@ -1,11 +1,11 @@
 ﻿using Avalonia.Threading;
-using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
+using TVSorter.Ui.Logging;
 using TVSorter.Ui.Models;
 
 namespace TVSorter.Ui.ViewModels;
@@ -15,9 +15,8 @@ public class LogViewModel : ViewModelBase
     /// <summary>
     ///     The number of messages kept, the oldest are dropped beyond this.
     /// </summary>
-    private const int MaxEntries = 5000;
+    private const int MaxEntries = LogFeed.MaxHistory;
 
-    private readonly ILogger<LogViewModel> _logger;
     private readonly List<LogEntry> _allEntries = [];
     private ObservableCollection<LogEntry> _entries = [];
     private bool _showInfo = true;
@@ -26,15 +25,13 @@ public class LogViewModel : ViewModelBase
     private bool _autoScroll = true;
     private string _summary = string.Empty;
 
-    public LogViewModel(ILogger<LogViewModel> logger)
+    public LogViewModel()
     {
-        _logger = logger;
         ClearCommand = ReactiveCommand.Create(Clear);
-        UpdateSummary();
 
-        // The library caches its messages until the first subscriber, so nothing logged before this point is lost.
-        Logger.LogMessage += OnLogMessageReceived;
-        Logger.ReadCachedMessages();
+        // The feed keeps what was logged before this point, so nothing is lost.
+        _allEntries.AddRange(LogFeed.Instance.SubscribeWithHistory(OnLogged));
+        ApplyFilter();
     }
 
     /// <summary>
@@ -95,31 +92,17 @@ public class LogViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _summary, value);
     }
 
-    private void OnLogMessageReceived(object? sender, LogMessageEventArgs e)
+    private void OnLogged(LogEntry entry)
     {
-        WriteToFile(sender, e);
-
-        // Library messages are raised from background threads, the collection is bound to the UI.
+        // Messages are logged from background threads too, the collection is bound to the UI.
         if (Dispatcher.UIThread.CheckAccess())
         {
-            Append(new LogEntry(e));
+            Append(entry);
         }
         else
         {
-            Dispatcher.UIThread.Post(() => Append(new LogEntry(e)));
+            Dispatcher.UIThread.Post(() => Append(entry));
         }
-    }
-
-    private void WriteToFile(object? sender, LogMessageEventArgs e)
-    {
-        var level = e.Type switch
-        {
-            LogType.Error => LogLevel.Error,
-            LogType.Warning => LogLevel.Warning,
-            _ => LogLevel.Information
-        };
-
-        _logger.Log(level, "{Source}: {Message}", sender?.GetType().Name ?? "TVSorter", e.LogMessage);
     }
 
     private void Append(LogEntry entry)

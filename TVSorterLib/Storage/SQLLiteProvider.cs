@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,8 +42,11 @@ public class SQLLiteProvider : IStorageProvider
     public event EventHandler<TvShowEventArgs> TvShowChanged;
     public event EventHandler<TvShowEventArgs> TvShowRemoved;
 
-    public SQLLiteProvider(TvSorterDbContext dbContext)
+    private readonly ILogger<SQLLiteProvider> logger;
+
+    public SQLLiteProvider(TvSorterDbContext dbContext, ILogger<SQLLiteProvider> logger)
     {
+        this.logger = logger;
         this.dbContext = dbContext;
         Initialise();
     }
@@ -156,7 +160,7 @@ public class SQLLiteProvider : IStorageProvider
 
     public Task SaveShowAsync(TvShow show, CancellationToken cancellationToken = default)
     {
-        Logger.OnLogMessage(this, $"Saving {show.Name}", LogType.Info);
+        logger.LogInformation("Saving {ShowName}", show.Name);
 
         if (dbContext.TvShows.Any(x => x.TvdbId == show.TvdbId))
         {
@@ -179,7 +183,7 @@ public class SQLLiteProvider : IStorageProvider
     /// </summary>
     private void Initialise()
     {
-        Logger.OnLogMessage(this, $"Initialising dataProvider", LogType.Info);
+        logger.LogInformation("Initialising dataProvider");
         LoadSettings();
         IsAvailable = true;
     }

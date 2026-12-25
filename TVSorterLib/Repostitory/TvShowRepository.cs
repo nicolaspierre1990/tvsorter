@@ -7,6 +7,7 @@
 // </summary>
 // --------------------------------------------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -38,8 +39,11 @@ public class TvShowRepository : ITvShowRepository
     /// </summary>
     /// <param name="storageProvider">The storage provider.</param>
     /// <param name="dataProvider">The data provider.</param>
-    public TvShowRepository(IStorageProvider storageProvider, IDataProvider dataProvider)
+    private readonly ILogger<TvShowRepository> logger;
+
+    public TvShowRepository(IStorageProvider storageProvider, IDataProvider dataProvider, ILogger<TvShowRepository> logger)
     {
+        this.logger = logger;
         this.storageProvider = storageProvider;
         this.dataProvider = dataProvider;
 
@@ -188,12 +192,7 @@ public class TvShowRepository : ITvShowRepository
             if (threeWeeksAgo > mostRecentAirDate)
             {
                 show.Locked = true;
-                Logger.OnLogMessage(
-                    this,
-                    "Locking {0}. No new episodes since {1:dd-MMM-yyyy}",
-                    LogType.Info,
-                    show.Name,
-                    mostRecentAirDate);
+                logger.LogInformation("Locking {ShowName}. No new episodes since {LastAirDate:dd-MMM-yyyy}", show.Name, mostRecentAirDate);
             }
         }
     }

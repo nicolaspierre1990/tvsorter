@@ -1,3 +1,7 @@
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+using Serilog.Formatting.Display;
 using Spectre.Console;
 
 namespace TVSorter.Cmd.Infrastructure;
@@ -8,6 +12,9 @@ namespace TVSorter.Cmd.Infrastructure;
 /// </summary>
 internal static class ConsoleReporter
 {
+    // Warnings and errors only, unless the command is run with --verbose.
+    private static readonly LoggingLevelSwitch LevelSwitch = new(LogEventLevel.Warning);
+
     private const int MaxItemLength = 40;
 
     /// <summary>
@@ -15,19 +22,20 @@ internal static class ConsoleReporter
     /// </summary>
     public static int ErrorCount { get; private set; }
 
-    private static bool _verbose;
+    /// <summary>
+    ///     Creates the logger of the application, it writes to the console.
+    /// </summary>
+    public static Logger CreateLogger()
+        => new LoggerConfiguration()
+            .MinimumLevel.ControlledBy(LevelSwitch)
+            .WriteTo.Sink(new ConsoleSink())
+            .CreateLogger();
 
     /// <summary>
-    ///     Starts writing the library's log messages to the console. The library caches its messages
-    ///     until there is a subscriber, so this also writes what was logged before.
+    ///     Sets whether to write all the log messages, not only the warnings and the errors.
     /// </summary>
-    /// <param name="verbose">Whether to write all the messages, not only the warnings and the errors.</param>
-    public static void WriteLogToConsole(bool verbose)
-    {
-        _verbose = verbose;
-        Logger.LogMessage += OnLogMessage;
-        Logger.ReadCachedMessages();
-    }
+    public static void SetVerbose(bool verbose)
+        => LevelSwitch.MinimumLevel = verbose ? LogEventLevel.Information : LogEventLevel.Warning;
 
     /// <summary>
     ///     Runs a task of the library behind a progress bar. The bar shows a count where the task
@@ -78,25 +86,38 @@ internal static class ConsoleReporter
             });
     }
 
-    private static void OnLogMessage(object? sender, LogMessageEventArgs e)
+    /// <summary>
+    ///     Writes the log events as coloured lines. Spectre.Console keeps them above a running progress bar.
+    /// </summary>
+    private sealed class ConsoleSink : ILogEventSink
     {
-        var colour = e.Type switch
-        {
-            LogType.Error => "red",
-            LogType.Warning => "yellow",
-            _ => "default"
-        };
+        private static readonly MessageTemplateTextFormatter MessageFormatter = new("{Message:lj}");
 
-        if (e.Type == LogType.Error)
+        public void Emit(LogEvent logEvent)
         {
-            ErrorCount++;
-        }
-        else if (e.Type != LogType.Warning && !_verbose)
-        {
-            return;
-        }
+            var colour = logEvent.Level switch
+            {
+                >= LogEventLevel.Error => "red",
+                LogEventLevel.Warning => "yellow",
+                _ => "default"
+            };
 
-        AnsiConsole.MarkupLine($"[grey]{e.LogTime:HH:mm:ss}[/] [{colour}]{Markup.Escape(e.LogMessage)}[/]");
+            if (logEvent.Level >= LogEventLevel.Error)
+            {
+                ErrorCount++;
+            }
+
+            // Rendered as literals, so strings don't get quotes around them.
+            using var writer = new StringWriter();
+            MessageFormatter.Format(logEvent, writer);
+            var message = writer.ToString();
+            if (logEvent.Exception != null)
+            {
+                message = $"{message.TrimEnd('.', ' ')}: {logEvent.Exception.Message}";
+            }
+
+            AnsiConsole.MarkupLine($"[grey]{logEvent.Timestamp:HH:mm:ss}[/] [{colour}]{Markup.Escape(message)}[/]");
+        }
     }
 
     private static string Shorten(string text)

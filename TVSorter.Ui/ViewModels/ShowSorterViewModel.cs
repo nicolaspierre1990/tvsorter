@@ -131,9 +131,9 @@ public class ShowSorterViewModel : ViewModelBase
             await _fileSearch.SearchAsync(string.Empty, cts.Token);
             FileResults = new ObservableCollection<FileResultItem>(FomatFileResults(_fileSearch.Results));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            Logger.OnLogMessage(this, "An error occurred while scanning folders.", LogType.Error);
+            _logger.LogError(ex, "An error occurred while scanning folders.");
         }
         finally
         {
@@ -190,8 +190,7 @@ public class ShowSorterViewModel : ViewModelBase
                 catch (Exception ex)
                 {
                     // The file stays in the list, so it is clear which ones are left.
-                    _logger.LogError(ex, "Failed to delete {File}", file.FullName);
-                    Logger.OnLogMessage(this, "Unable to delete {0}: {1}", LogType.Error, file.Name, ex.Message);
+                    _logger.LogError(ex, "Unable to delete {FileName}", file.Name);
                     continue;
                 }
 
@@ -199,12 +198,12 @@ public class ShowSorterViewModel : ViewModelBase
                 FileResults.Remove(item);
                 _fileSearch.Results.Remove(item.FileResult);
                 deleted++;
-                Logger.OnLogMessage(this, "Deleted {0}", LogType.Info, file.Name);
+                _logger.LogInformation("Deleted {FileName}", file.Name);
             }
 
             if (deleted != items.Count)
             {
-                Logger.OnLogMessage(this, "Deleted {0} of {1} files.", LogType.Warning, deleted, items.Count);
+                _logger.LogWarning("Deleted {DeletedCount} of {FileCount} files.", deleted, items.Count);
             }
         }
         finally
@@ -219,7 +218,7 @@ public class ShowSorterViewModel : ViewModelBase
         var checkedItems = FileResults.Where(x => x.IsChecked).ToList();
         if (checkedItems.Count != 1)
         {
-            Logger.OnLogMessage(this, "Check exactly one file to set its episode.", LogType.Warning);
+            _logger.LogWarning("Check exactly one file to set its episode.");
             return;
         }
 
@@ -227,13 +226,13 @@ public class ShowSorterViewModel : ViewModelBase
         var show = item.FileResult.Show;
         if (show == null)
         {
-            Logger.OnLogMessage(this, "Set the show of {0} before setting its episode.", LogType.Warning, item.FileResult.InputFile.Name);
+            _logger.LogWarning("Set the show of {FileName} before setting its episode.", item.FileResult.InputFile.Name);
             return;
         }
 
         if (show.Episodes == null || show.Episodes.Count == 0)
         {
-            Logger.OnLogMessage(this, "{0} has no episodes. Update the show first.", LogType.Warning, show.Name);
+            _logger.LogWarning("{ShowName} has no episodes. Update the show first.", show.Name);
             return;
         }
 

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Extensions.Logging;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -9,8 +10,9 @@ using TVSorter.Model;
 
 namespace TVSorter.Data.TvdbV2;
 
-public class TvdbV2(ITvdbSeries series, ITvdbSearch search, ITvdbUpdate update, IStreamWriter streamWriter) : IDataProvider
+public class TvdbV2(ITvdbSeries series, ITvdbSearch search, ITvdbUpdate update, IStreamWriter streamWriter, ILogger<TvdbV2> logger) : IDataProvider
 {
+    private readonly ILogger<TvdbV2> logger = logger;
     private static string TvDbArtWorkBaseUri = "https://artworks.thetvdb.com{0}";
     private readonly ITvdbSearch search = search;
     private readonly ITvdbSeries series = series;
@@ -108,7 +110,7 @@ public class TvdbV2(ITvdbSeries series, ITvdbSearch search, ITvdbUpdate update, 
             // Skip the show if it isn't in the updateIds list.
             if (!updateIds.Contains(show.TvdbId))
             {
-                Logger.OnLogMessage(this, "No updates for {0}", LogType.Info, show.Name);
+                logger.LogInformation("No updates for {ShowName}", show.Name);
 
                 // Update the last updated time anyway, it is still up to date at this time.
                 show.LastUpdated = DateTime.UtcNow;

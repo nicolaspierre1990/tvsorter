@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using ReactiveUI;
 using TVSorter;
+using TVSorter.Ui.Logging;
+using TVSorter.Ui.Models;
 
 public class ViewModelBase : ReactiveObject
 {
@@ -173,19 +175,19 @@ public class ViewModelBase : ReactiveObject
 
         if (listen)
         {
-            Logger.LogMessage += OnLogMessage;
+            LogFeed.Instance.Logged += OnLogged;
             TaskProgress.ProgressChanged += OnProgressChanged;
         }
         else
         {
-            Logger.LogMessage -= OnLogMessage;
+            LogFeed.Instance.Logged -= OnLogged;
             TaskProgress.ProgressChanged -= OnProgressChanged;
         }
     }
 
-    private void OnLogMessage(object? sender, LogMessageEventArgs e)
+    private void OnLogged(LogEntry entry)
     {
-        _pendingDetail = e.LogMessage;
+        _pendingDetail = entry.Message;
         PostUpdate();
     }
 

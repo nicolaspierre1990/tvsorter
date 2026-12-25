@@ -2,6 +2,8 @@
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using System;
+using TVSorter.Ui.Logging;
+using TVSorter.Ui.Models;
 using System.Threading.Tasks;
 
 namespace TVSorter.Ui.ViewModels;
@@ -58,25 +60,25 @@ public class MainWindowViewModel : ViewModelBase
     {
         // The main window lives as long as the application, so these are never unsubscribed.
         ActiveTaskChanged += task => StatusText = task == null ? ReadyStatus : task.TrimEnd('.') + "...";
-        Logger.LogMessage += OnLogMessage;
+        LogFeed.Instance.Logged += OnLogged;
 
         ExitCommand = ReactiveCommand.Create(() => Environment.Exit(0));
         AddShowsCommand = ReactiveCommand.CreateFromTask(OpenAddShowsDialogAsync);
         Title = $"TVSorter {App.CurrentVersion}";
     }
 
-    private void OnLogMessage(object? sender, LogMessageEventArgs e)
+    private void OnLogged(LogEntry entry)
     {
-        // Library messages are raised from background threads.
+        // Messages are logged from background threads too.
         if (!Dispatcher.UIThread.CheckAccess())
         {
-            Dispatcher.UIThread.Post(() => OnLogMessage(sender, e), DispatcherPriority.Background);
+            Dispatcher.UIThread.Post(() => OnLogged(entry), DispatcherPriority.Background);
             return;
         }
 
-        LastMessage = e.ToString();
-        LastMessageIsWarning = e.Type == LogType.Warning;
-        LastMessageIsError = e.Type == LogType.Error;
+        LastMessage = $"{entry.Time:HH:mm:ss}: {entry.Message}";
+        LastMessageIsWarning = entry.IsWarning;
+        LastMessageIsError = entry.IsError;
     }
 
     private async Task OpenAddShowsDialogAsync()

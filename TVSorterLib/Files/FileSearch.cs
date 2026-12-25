@@ -7,6 +7,7 @@
 // </summary>
 // --------------------------------------------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -41,8 +42,11 @@ public class FileSearch(
     IStorageProvider storageProvider,
     IDataProvider dataProvider,
     IScanManager scanManager,
-    IFileManager fileManager) : IFileSearch
+    IFileManager fileManager,
+    ILogger<FileSearch> logger) : IFileSearch
 {
+    private readonly ILogger<FileSearch> logger = logger;
+
     /// <summary>
     ///     The file manager.
     /// </summary>
@@ -94,14 +98,14 @@ public class FileSearch(
         subDirectory ??= Path.DirectorySeparatorChar.ToString(CultureInfo.InvariantCulture);
 
         Results = scanManager.Refresh(subDirectory);
-        Logger.OnLogMessage(this, "Scan complete. Found {0} files.", LogType.Info, Results.Count);
+        logger.LogInformation("Scan complete. Found {FileCount} files.", Results.Count);
     }
 
     public async Task SearchAsync(string subDirectory, CancellationToken cancellationToken)
     {
         subDirectory ??= Path.DirectorySeparatorChar.ToString(CultureInfo.InvariantCulture);
         Results = await scanManager.RefreshAsync(subDirectory, cancellationToken);
-        Logger.OnLogMessage(this, "Scan complete. Found {0} files.", LogType.Info, Results.Count);
+        logger.LogInformation("Scan complete. Found {FileCount} files.", Results.Count);
     }
 
     /// <summary>

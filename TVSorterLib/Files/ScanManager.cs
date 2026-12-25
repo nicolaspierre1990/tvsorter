@@ -7,6 +7,7 @@
 // </summary>
 // --------------------------------------------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -89,11 +90,15 @@ public class ScanManager : IScanManager
     /// <param name="tvShowRepository">
     ///     The TV show repository.
     /// </param>
+    private readonly ILogger<ScanManager> logger;
+
     public ScanManager(
         IStorageProvider storageProvider,
         IDataProvider dataProvider,
-        ITvShowRepository tvShowRepository)
+        ITvShowRepository tvShowRepository,
+        ILogger<ScanManager> logger)
     {
+        this.logger = logger;
         this.storageProvider = storageProvider;
         this.dataProvider = dataProvider;
         settings = storageProvider.Settings;
@@ -194,13 +199,13 @@ public class ScanManager : IScanManager
             {
                 var show = tvShowRepository.FromSearchResult(results[0]);
                 tvShowRepository.Save(show);
-                Logger.OnLogMessage(show, "Found show {0}", LogType.Info, show.Name);
+                logger.LogInformation("Found show {ShowName}", show.Name);
             }
             else
             {
                 // Any 0 or more than 1 result should be added to the dictionary for user selection.
                 searchResults.Add(showName, results);
-                Logger.OnLogMessage(results, "Found {0} results for {1}", LogType.Info, results.Count, showName);
+                logger.LogInformation("Found {ResultCount} results for {ShowName}", results.Count, showName);
             }
         }
 
@@ -284,17 +289,14 @@ public class ScanManager : IScanManager
         // Log the unmatched files.
         if (unmatchedFiles.Count != 0)
         {
-            Logger.OnLogMessage(this, "Unable to match {0} files", LogType.Error, unmatchedFiles.Count);
+            logger.LogError("Unable to match {FileCount} files", unmatchedFiles.Count);
             foreach (var result in unmatchedFiles)
             {
-                Logger.OnLogMessage(
-                    this,
-                    "Unable to match: " + result.InputFile.FullName.Truncate(),
-                    LogType.Error);
+                logger.LogError("Unable to match: {FilePath}", result.InputFile.FullName.Truncate());
             }
         }
 
-        Logger.OnLogMessage(this, "Updating file counts...", LogType.Info);
+        logger.LogInformation("Updating file counts...");
 
         // Get all of the matched episodes.
         var matchedEpsiodes = matchedFiles.SelectMany(x => x.Episodes).ToList();
@@ -315,7 +317,7 @@ public class ScanManager : IScanManager
             episode.FileCount = fileCounts.GetValueOrDefault(episode);
         }
 
-        Logger.OnLogMessage(this, "Saving file counts...", LogType.Info);
+        logger.LogInformation("Saving file counts...");
 
         // Save all the shows.
         shows.Save(storageProvider);
@@ -431,13 +433,13 @@ public class ScanManager : IScanManager
             !ignoreShowUpdate &&
             !unsuccessfulMatches.Contains(showName))
         {
-            Logger.OnLogMessage(this, "Attempting to add show {0}", LogType.Info, showName);
+            logger.LogInformation("Attempting to add show {ShowName}", showName);
 
             // Attempt to add the show.
             var results = tvShowRepository.SearchShow(showName);
             if (results.Count == 0)
             {
-                Logger.OnLogMessage(this, "Show not found.", LogType.Error);
+                logger.LogError("Show not found.");
                 unsuccessfulMatches.Add(showName);
                 return null;
             }
@@ -470,7 +472,7 @@ public class ScanManager : IScanManager
         if (show != null && show.LastUpdated < DateTime.Now.AddDays(-5)) 
         {
             tvShowRepository.Update(show);
-            Logger.OnLogMessage(this, "Updated show {0} as it was last updated over 5 days ago.", LogType.Info, show.Name);
+            logger.LogInformation("Updated show {ShowName} as it was last updated over 5 days ago.", show.Name);
         }
 
         return show;
@@ -512,7 +514,7 @@ public class ScanManager : IScanManager
         // of a move or copy operation. It should add to log that it is scanning the directory.
         if (!ignoreShowUpdate)
         {
-            Logger.OnLogMessage(this, "Scanned directory: {0}", LogType.Info, directory.FullName.Truncate());
+            logger.LogInformation("Scanned directory: {Directory}", directory.FullName.Truncate());
         }
 
         if (!settings.RecurseSubdirectories && !overrideRecurse)
@@ -661,18 +663,13 @@ public class ScanManager : IScanManager
         var show = tvShows.FirstOrDefault(x => x.Equals(result));
         if (show != null)
         {
-            Logger.OnLogMessage(
-                this,
-                "{0} matched as {1}. Adding alternate name.",
-                LogType.Info,
-                showName,
-                show.Name);
+            logger.LogInformation("{AlternateName} matched as {ShowName}. Adding alternate name.", showName, show.Name);
             show.AlternateNames.Add(showName);
             tvShowRepository.Save(show);
             return show;
         }
 
-        Logger.OnLogMessage(this, "Matched {0} as a new show. Adding and updating...", LogType.Info, showName);
+        logger.LogInformation("Matched {ShowName} as a new show. Adding and updating...", showName);
 
         // Doesn't exist with the same TVDB. Add a new show and update.
         show = tvShowRepository.FromSearchResult(result);

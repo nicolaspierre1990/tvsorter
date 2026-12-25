@@ -9,6 +9,7 @@
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Serilog;
 using Spectre.Console;
 using Spectre.Console.Cli;
 using System.Reflection;
@@ -45,13 +46,13 @@ internal static class Program
             return 1;
         }
 
-        var app = new CommandApp(new TypeRegistrar(BuildServices()));
+        using var logger = ConsoleReporter.CreateLogger();
+        var app = new CommandApp(new TypeRegistrar(BuildServices(logger)));
         app.Configure(config =>
         {
             config.SetApplicationName("TVSorterCmd");
             config.SetApplicationVersion(GetVersion());
 
-            // The services are only built, and the database opened, when a command runs.
             config.SetInterceptor(new LogInterceptor());
 
             config.AddCommand<ScanCommand>("scan")
@@ -90,7 +91,7 @@ internal static class Program
     /// <summary>
     ///     Registers the TheTVDB client and the library. The commands are added by Spectre.Console.Cli.
     /// </summary>
-    private static ServiceCollection BuildServices()
+    private static ServiceCollection BuildServices(Serilog.ILogger logger)
     {
         // The settings file is next to the executable, wherever the command is run from.
         var configuration = new ConfigurationBuilder()
@@ -103,6 +104,8 @@ internal static class Program
 
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);
+        // The services take an ILogger<T>, Serilog writes what they log to the console.
+        services.AddLogging(builder => builder.AddSerilog(logger));
         services.AddTheTvdbDotNet(apiKey);
         services.AddTvSorterLib();
         return services;
@@ -118,12 +121,11 @@ internal static class Program
     }
 
     /// <summary>
-    ///     Starts writing the library's log to the console once a command is about to run,
-    ///     so help and version output stay free of it.
+    ///     Applies the --verbose option before the command runs.
     /// </summary>
     private sealed class LogInterceptor : ICommandInterceptor
     {
         public void Intercept(CommandContext context, CommandSettings settings)
-            => ConsoleReporter.WriteLogToConsole(settings is LogSettings { Verbose: true });
+            => ConsoleReporter.SetVerbose(settings is LogSettings { Verbose: true });
     }
 }

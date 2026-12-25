@@ -7,6 +7,7 @@
 // </summary>
 // --------------------------------------------------------------------------------------------------------------------
 
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -32,7 +33,7 @@ public class FileManagerTests : ManagerTestBase
         Setup();
         var scanManager = Substitute.For<IScanManager>();
         var fileResultManager = new FileResultManager(StorageProvider);
-        fileManager = new FileManager(StorageProvider, scanManager, fileResultManager);
+        fileManager = new FileManager(StorageProvider, scanManager, fileResultManager, NullLogger<FileManager>.Instance);
     }
 
     /// <summary>
