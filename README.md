@@ -114,6 +114,7 @@ and creates a draft release. Both are described in [docs/installer.md](docs/inst
 
 ## Credits
 
-The original TVSorter was written by Andrew Jackson, who has since archived it. Nicolas Pierre has
+The original TVSorter was written by Andrew Jackson, who has since archived
+[his repository](https://github.com/a-jackson/tvsorter). Nicolas Pierre has
 maintained and updated it from there: this repository is that continuation, now on .NET 10 and
 Avalonia.
