@@ -43,6 +43,17 @@
 				<DataGridTextColumn Header="Episode Name" Binding="{Binding EpisodeName}" Width="200" IsReadOnly="True"/>
 				<DataGridTextColumn Header="Season" Binding="{Binding Season}" Width="80" IsReadOnly="True"/>
 				<DataGridTextColumn Header="Episode" Binding="{Binding Episode}" Width="80" IsReadOnly="True"/>
+				<!-- A warning sign when the destination file already exists. Sortable, to bring those files together. -->
+				<DataGridTemplateColumn Width="36" CanUserResize="False" SortMemberPath="DestinationExists">
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate x:DataType="models:FileResultItem">
+							<TextBlock Text="&#x26A0;" Foreground="#C77700" FontSize="16" FontWeight="Bold"
+									   HorizontalAlignment="Center" VerticalAlignment="Center"
+									   IsVisible="{Binding DestinationExists}"
+									   ToolTip.Tip="The destination file already exists. Sorting skips this file."/>
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
 				<DataGridTextColumn Header="Destination Path" Binding="{Binding DestinationPath}" Width="*" IsReadOnly="True"/>
 			</DataGrid.Columns>
 		</DataGrid>

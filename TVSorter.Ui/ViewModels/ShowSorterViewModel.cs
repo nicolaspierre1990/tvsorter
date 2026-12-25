@@ -129,7 +129,9 @@ public class ShowSorterViewModel : ViewModelBase
             SetIsBusy(true, "Scanning for files");
 
             await _fileSearch.SearchAsync(string.Empty, cts.Token);
-            FileResults = new ObservableCollection<FileResultItem>(FomatFileResults(_fileSearch.Results));
+            // Off the UI thread, it checks whether each destination file exists.
+            var items = await Task.Run(() => FomatFileResults(_fileSearch.Results).ToList(), cts.Token);
+            FileResults = new ObservableCollection<FileResultItem>(items);
         }
         catch (Exception ex)
         {
@@ -253,8 +255,33 @@ public class ShowSorterViewModel : ViewModelBase
 
         // Applies to the checked results of the file search, which is only this item.
         _fileSearch.SetEpisode(episode.SeasonNumber, episode.EpisodeNumber);
+        await RefreshItemAsync(item);
+    }
+
+    /// <summary>
+    ///     Updates a row after the show or the episode of its file was changed.
+    /// </summary>
+    private async Task RefreshItemAsync(FileResultItem item)
+    {
         item.DestinationPath = _fileResultManager.FormatOutputPath(item.FileResult);
         item.Refresh();
+
+        // Off the UI thread, the destination can be on a slow network drive.
+        item.DestinationExists = await Task.Run(() => DestinationExists(item.FileResult));
+    }
+
+    private bool DestinationExists(FileResult fileResult)
+    {
+        try
+        {
+            return _fileManager.DestinationExists(fileResult);
+        }
+        catch (Exception ex)
+        {
+            // For example a destination directory that isn't set or can't be reached.
+            _logger.LogDebug(ex, "Unable to check the destination of {FileName}", fileResult.InputFile.Name);
+            return false;
+        }
     }
 
     private async Task SetShowAsync()
@@ -282,8 +309,7 @@ public class ShowSorterViewModel : ViewModelBase
             foreach (var fileResult in FileResults.Where(x => x.IsChecked))
             {
                 _scanManager.ResetShow(fileResult.FileResult, show);
-                fileResult.DestinationPath = _fileResultManager.FormatOutputPath(fileResult.FileResult);
-                fileResult.Refresh();
+                await RefreshItemAsync(fileResult);
             }
         }
         finally
@@ -298,7 +324,7 @@ public class ShowSorterViewModel : ViewModelBase
     {
         foreach (var result in fileResults)
         {
-            yield return new FileResultItem(result, _fileResultManager.FormatOutputPath(result));
+            yield return new FileResultItem(result, _fileResultManager.FormatOutputPath(result), DestinationExists(result));
         }
     }
 

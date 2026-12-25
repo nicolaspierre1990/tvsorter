@@ -3,8 +3,9 @@ using TVSorter.Model;
 
 namespace TVSorter.Ui.Models;
 
-public class FileResultItem(FileResult fileResult, string destinationPath) : ReactiveObject
+public class FileResultItem(FileResult fileResult, string destinationPath, bool destinationExists) : ReactiveObject
 {
+    private bool _destinationExists = destinationExists;
     private FileResult _fileResult = fileResult;
     private bool _isChecked = fileResult.Checked;
     private string _inputFileName = fileResult.InputFile.FullName;
@@ -54,6 +55,15 @@ public class FileResultItem(FileResult fileResult, string destinationPath) : Rea
     {
         get => _destinationPath;
         set => this.RaiseAndSetIfChanged(ref _destinationPath, value);
+    }
+
+    /// <summary>
+    ///     Gets or sets a value indicating whether the destination file already exists. Sorting skips such a file.
+    /// </summary>
+    public bool DestinationExists
+    {
+        get => _destinationExists;
+        set => this.RaiseAndSetIfChanged(ref _destinationExists, value);
     }
 
     public bool IsChecked

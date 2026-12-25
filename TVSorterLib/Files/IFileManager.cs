@@ -32,4 +32,17 @@ public interface IFileManager
     ///     The files to move.
     /// </param>
     void MoveFile(IEnumerable<FileResult> files);
+
+    /// <summary>
+    ///     Checks whether the file that a result would be sorted to already exists.
+    ///     A sort skips such a result.
+    /// </summary>
+    /// <param name="file">
+    ///     The result to check.
+    /// </param>
+    /// <returns>
+    ///     True if the destination file exists. False if it doesn't, or if the result has no show
+    ///     or episode and so no destination.
+    /// </returns>
+    bool DestinationExists(FileResult file);
 }

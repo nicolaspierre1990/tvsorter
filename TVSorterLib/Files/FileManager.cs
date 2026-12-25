@@ -81,6 +81,24 @@ public class FileManager(
         ProcessFiles(files, SortType.Copy, new DirectoryInfoWrap(destination));
     }
 
+    /// <inheritdoc />
+    public bool DestinationExists(FileResult file)
+    {
+        if (file.Incomplete)
+        {
+            return false;
+        }
+
+        var destination = GetShowDestination(file, new DirectoryInfoWrap(settings.DefaultDestinationDirectory));
+        return fileResultManager.GetFullPath(file, destination).Exists;
+    }
+
+    /// <summary>
+    ///     Gets the directory a result is sorted into: the custom destination of its show if it has one.
+    /// </summary>
+    private static IDirectoryInfo GetShowDestination(FileResult file, IDirectoryInfo defaultDestination)
+        => file.Show.UseCustomDestination ? file.Show.GetCustomDestinationDirectory() : defaultDestination;
+
     /// <summary>
     ///     Performs a move file operation on the specified files.
     /// </summary>
@@ -121,13 +139,7 @@ public class FileManager(
                 continue;
             }
 
-            var showDestination = defaultDestination;
-            if (file.Show.UseCustomDestination)
-            {
-                showDestination = file.Show.GetCustomDestinationDirectory();
-            }
-
-            ProcessFile(type, file, showDestination);
+            ProcessFile(type, file, GetShowDestination(file, defaultDestination));
         }
 
         TaskProgress.Report(this, fileList.Count, fileList.Count);
