@@ -6,8 +6,8 @@
     Publishes the application and the command line tool as self-contained win-x64 builds into one
     folder, then packs that folder into artifacts\releases:
 
-      TVSorter-win-Setup.exe      the installer
-      TVSorter-<version>-full.nupkg and RELEASES / releases.win.json, which the updater reads
+      TVSorterApp-win-Setup.exe      the installer
+      TVSorterApp-<version>-full.nupkg and RELEASES / releases.win.json, which the updater reads
 
     Attach everything in artifacts\releases to a GitHub release to make it an update for the
     installed copies (see docs\installer.md).
@@ -37,6 +37,10 @@ $root = Split-Path -Parent $PSScriptRoot
 $artifacts = Join-Path $root 'artifacts'
 $publishDir = Join-Path $artifacts 'publish'
 $releaseDir = Join-Path $artifacts 'releases'
+
+# The id is also the name of the install folder in %LocalAppData%. It must not be TVSorter: that
+# folder holds the data, and uninstalling removes the whole install folder.
+$packId = 'TVSorterApp'
 
 # The projects build into the shared bin folder. A release build for the installer must not
 # end up there, between the files of the debug build.
@@ -87,7 +91,7 @@ try {
 
     Invoke-Checked 'Packing' {
         dotnet vpk pack `
-            --packId TVSorter `
+            --packId $packId `
             --packVersion $Version `
             --packDir $publishDir `
             --mainExe TVSorter.Ui.exe `

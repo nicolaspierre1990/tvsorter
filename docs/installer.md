@@ -15,23 +15,24 @@ the command line tool as self-contained win-x64 builds, and packs them into `art
 
 | File | What it is |
 | --- | --- |
-| `TVSorter-win-Setup.exe` | The installer. |
-| `TVSorter-win-Portable.zip` | The same files without an installer. |
-| `TVSorter-<version>-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json` | What an installed copy reads to update itself. |
+| `TVSorterApp-win-Setup.exe` | The installer. |
+| `TVSorterApp-win-Portable.zip` | The same files without an installer. |
+| `TVSorterApp-<version>-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json` | What an installed copy reads to update itself. |
 
 The installer is not code signed, so Windows SmartScreen warns about it on first run.
 
 ## What the installer does
 
-- Installs for the current user into `%LocalAppData%\TVSorter`, no administrator rights needed.
+- Installs for the current user into `%LocalAppData%\TVSorterApp`, no administrator rights needed.
 - Adds a Start Menu and a Desktop shortcut, and an entry in Apps & features to uninstall.
 - Includes .NET, the target machine needs nothing installed.
-- Installs `TVSorterCmd.exe` next to the application, in `%LocalAppData%\TVSorter\current`.
+- Installs `TVSorterCmd.exe` next to the application, in `%LocalAppData%\TVSorterApp\current`.
 
 ## Where the data is
 
 The database, the show images and the logs are in `%LocalAppData%\TVSorter`, in `Data`, `Images`
-and `logs`. They are outside the folder with the program files, so an update keeps them.
+and `logs`. That is a different folder from the one with the program files, so an update and an
+uninstall leave the data alone. Delete the folder by hand to remove it.
 
 A version from before the installer kept its database and images next to the executable. The first
 time a copy starts and finds no database in the data folder, it copies those over. The old files
