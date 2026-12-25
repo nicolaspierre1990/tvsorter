@@ -137,16 +137,14 @@ public class ShowsViewModel : ViewModelBase
             return;
         }
 
-        var baseDir = AppContext.BaseDirectory;
-        var imagePath = Path.Combine(baseDir, "Images", $"{SelectedShow.TvdbId}.jpg");
+        var imagesDir = AppPaths.ImagesDirectory;
+        var imagePath = Path.Combine(imagesDir, $"{SelectedShow.TvdbId}.jpg");
 
         // Diagnostics for the log file, they are below the level that the log view shows.
-        _logger.LogDebug("Base Directory: {BaseDir}", baseDir);
         _logger.LogDebug("Full Image Path: {ImagePath}", imagePath);
         _logger.LogDebug("File Exists: {Exists}", File.Exists(imagePath));
 
         // List all files in Images directory
-        var imagesDir = Path.Combine(baseDir, "Images");
         if (Directory.Exists(imagesDir))
         {
             var files = Directory.GetFiles(imagesDir, "*.jpg");

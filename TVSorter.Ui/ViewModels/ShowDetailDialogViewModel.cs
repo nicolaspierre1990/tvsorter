@@ -147,7 +147,7 @@ public class ShowDetailDialogViewModel : ViewModelBase
 
     private Bitmap? LoadBanner(TvShow show)
     {
-        var imagePath = Path.Combine(AppContext.BaseDirectory, "Images", $"{show.TvdbId}.jpg");
+        var imagePath = Path.Combine(AppPaths.ImagesDirectory, $"{show.TvdbId}.jpg");
         if (!File.Exists(imagePath))
         {
             return null;

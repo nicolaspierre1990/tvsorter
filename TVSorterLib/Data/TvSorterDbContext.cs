@@ -18,12 +18,14 @@ public class TvSorterDbContext : DbContext
 
     public TvSorterDbContext()
     {
-        var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data\\");
-        _dbPath = Path.Join(path, "tvsorter.db");
+        // An older version kept the database next to the executable, take that one over if it is there.
+        AppPaths.MigrateLegacyData();
+
+        _dbPath = AppPaths.DatabaseFile;
 
         if (!File.Exists(_dbPath))
         {
-            Directory.CreateDirectory(path);
+            Directory.CreateDirectory(Path.GetDirectoryName(_dbPath)!);
             Database.Migrate();
         }
     }
