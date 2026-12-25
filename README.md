@@ -108,7 +108,7 @@ dotnet test --coverlet --coverlet-output-format cobertura `
 .\build\coverage-summary.ps1 TestResults
 ```
 
-The installer is built with `.\build\pack.ps1`; pushing a tag such as `v2.1.0` builds it on GitHub
+The installer is built with `.\build\pack.ps1`; pushing a tag such as `2.1.0` builds it on GitHub
 and creates a draft release. Both are described in [docs/installer.md](docs/installer.md).
 
 ### Layout

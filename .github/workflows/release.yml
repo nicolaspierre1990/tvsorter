@@ -1,9 +1,9 @@
 name: Release
 
-# A tag such as v2.1.0 builds the installer of version 2.1.0, with build/pack.ps1.
+# A tag such as 2.1.0 builds the installer of version 2.1.0, with build/pack.ps1.
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+    tags: ['[0-9]+.[0-9]+.[0-9]+*']
 
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
         shell: pwsh
         env:
           TVDB_API_KEY: ${{ secrets.TVDB_API_KEY }}
-        run: ./build/pack.ps1 -Version ('${{ github.ref_name }}' -replace '^v', '') -Clean
+        run: ./build/pack.ps1 -Version '${{ github.ref_name }}' -Clean
 
       - name: Upload the installer
         uses: actions/upload-artifact@v4
