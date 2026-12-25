@@ -75,10 +75,10 @@ public class FileManager(
     /// <param name="files">
     ///     The files to copy.
     /// </param>
-    public void CopyFile(IEnumerable<FileResult> files)
+    public void CopyFile(IEnumerable<FileResult> files, bool overwrite = false)
     {
         var destination = settings.DefaultDestinationDirectory;
-        ProcessFiles(files, SortType.Copy, new DirectoryInfoWrap(destination));
+        ProcessFiles(files, SortType.Copy, new DirectoryInfoWrap(destination), overwrite);
     }
 
     /// <inheritdoc />
@@ -105,10 +105,10 @@ public class FileManager(
     /// <param name="files">
     ///     The files to move.
     /// </param>
-    public void MoveFile(IEnumerable<FileResult> files)
+    public void MoveFile(IEnumerable<FileResult> files, bool overwrite = false)
     {
         var destination = settings.DefaultDestinationDirectory;
-        ProcessFiles(files, SortType.Move, new DirectoryInfoWrap(destination));
+        ProcessFiles(files, SortType.Move, new DirectoryInfoWrap(destination), overwrite);
     }
 
     /// <summary>
@@ -123,7 +123,14 @@ public class FileManager(
     /// <param name="defaultDestination">
     ///     The destination to process the files into.
     /// </param>
-    internal void ProcessFiles(IEnumerable<FileResult> files, SortType type, IDirectoryInfo defaultDestination)
+    /// <param name="overwrite">
+    ///     Whether to replace a destination file that already exists. Such a file is skipped otherwise.
+    /// </param>
+    internal void ProcessFiles(
+        IEnumerable<FileResult> files,
+        SortType type,
+        IDirectoryInfo defaultDestination,
+        bool overwrite = false)
     {
         // Materialised to know how many files there are for the progress.
         var fileList = files.ToList();
@@ -139,7 +146,7 @@ public class FileManager(
                 continue;
             }
 
-            ProcessFile(type, file, GetShowDestination(file, defaultDestination));
+            ProcessFile(type, file, GetShowDestination(file, defaultDestination), overwrite);
         }
 
         TaskProgress.Report(this, fileList.Count, fileList.Count);
@@ -251,7 +258,10 @@ public class FileManager(
     /// <param name="destination">
     ///     The destination to process the files to.
     /// </param>
-    private void ProcessFile(SortType type, FileResult file, IDirectoryInfo destination)
+    /// <param name="overwrite">
+    ///     Whether to replace the destination file if it already exists.
+    /// </param>
+    private void ProcessFile(SortType type, FileResult file, IDirectoryInfo destination, bool overwrite)
     {
         string originalFileName = file.InputFile.Name;
         var destinationInfo = fileResultManager.GetFullPath(file, destination);
@@ -267,10 +277,25 @@ public class FileManager(
             }
         }
 
+        var replaced = false;
         if (destinationInfo.Exists)
         {
-            logger.LogInformation("Skipping {FileName}. Already exists.", destinationInfo.Name.Truncate());
-            return;
+            if (!overwrite)
+            {
+                logger.LogInformation("Skipping {FileName}. Already exists.", destinationInfo.Name.Truncate());
+                return;
+            }
+
+            // The source can already be the destination, when the source directory is also a destination.
+            if (string.Equals(destinationInfo.FullName, file.InputFile.FullName, System.StringComparison.OrdinalIgnoreCase))
+            {
+                logger.LogInformation("Skipping {FileName}. Already in place.", destinationInfo.Name.Truncate());
+                return;
+            }
+
+            destinationInfo.Delete();
+            replaced = true;
+            logger.LogWarning("Replacing {FileName}. It already existed.", destinationInfo.Name.Truncate());
         }
 
         switch (type)
@@ -293,7 +318,13 @@ public class FileManager(
         foreach (var episode in file.Episodes)
         {
             episode.OriginalFileName = originalFileName;
-            episode.FileCount++;
+
+            // A replaced file was already counted.
+            if (!replaced)
+            {
+                episode.FileCount++;
+            }
+
             episode.Save(storageProvider);
         }
     }

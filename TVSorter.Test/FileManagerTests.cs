@@ -42,6 +42,39 @@ public class FileManagerTests : ManagerTestBase
     private readonly FileManager fileManager;
 
     /// <summary>
+    ///     Tests that a destination file that already exists is skipped, and replaced when overwriting.
+    /// </summary>
+    [Fact]
+    public void ExistingDestinationIsSkippedUnlessOverwriting()
+    {
+        var file = CreateTestFile(Root, "alpha.s01e01.avi")[0];
+        var result = new FileResult { Checked = true, Show = TestShows.First(), InputFile = file };
+        result.Episode = result.Show.Episodes.First();
+        result.Episodes = new List<Episode> { result.Episode };
+        var fileCount = result.Episode.FileCount;
+
+        var alphaFolder = CreateTestDirectory(Root, "Alpha Folder")[0];
+        var seasonOne = CreateTestDirectory(alphaFolder, "Season 1")[0];
+        seasonOne.Exists.Returns(false);
+        var episodeFile = CreateTestFile(seasonOne, "Alpha.Show.S01E01.Episode.One.(1).avi")[0];
+        episodeFile.Exists.Returns(true);
+        Root.GetFile(Arg.Any<string>()).Returns(episodeFile);
+
+        fileManager.ProcessFiles(new List<FileResult> { result }, FileManager.SortType.Move, Root);
+
+        episodeFile.DidNotReceive().Delete();
+        file.DidNotReceive().MoveTo(Arg.Any<string>());
+        StorageProvider.DidNotReceive().SaveEpisode(result.Episode);
+
+        fileManager.ProcessFiles(new List<FileResult> { result }, FileManager.SortType.Move, Root, overwrite: true);
+
+        episodeFile.Received(1).Delete();
+        file.Received(1).MoveTo(episodeFile.FullName);
+        StorageProvider.Received(1).SaveEpisode(result.Episode);
+        result.Episode.FileCount.Should().Be(fileCount, "a replaced file was already counted");
+    }
+
+    /// <summary>
     ///     Tests the creation of the output directory.
     /// </summary>
     [Fact]

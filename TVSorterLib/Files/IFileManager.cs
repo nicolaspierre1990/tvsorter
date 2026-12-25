@@ -23,7 +23,10 @@ public interface IFileManager
     /// <param name="files">
     ///     The files to copy.
     /// </param>
-    void CopyFile(IEnumerable<FileResult> files);
+    /// <param name="overwrite">
+    ///     Whether to replace a destination file that already exists. Such a file is skipped otherwise.
+    /// </param>
+    void CopyFile(IEnumerable<FileResult> files, bool overwrite = false);
 
     /// <summary>
     ///     Performs a move file operation.
@@ -31,11 +34,14 @@ public interface IFileManager
     /// <param name="files">
     ///     The files to move.
     /// </param>
-    void MoveFile(IEnumerable<FileResult> files);
+    /// <param name="overwrite">
+    ///     Whether to replace a destination file that already exists. Such a file is skipped otherwise.
+    /// </param>
+    void MoveFile(IEnumerable<FileResult> files, bool overwrite = false);
 
     /// <summary>
     ///     Checks whether the file that a result would be sorted to already exists.
-    ///     A sort skips such a result.
+    ///     A sort skips such a result, unless it is told to overwrite.
     /// </summary>
     /// <param name="file">
     ///     The result to check.

@@ -50,7 +50,7 @@
 							<TextBlock Text="&#x26A0;" Foreground="#C77700" FontSize="16" FontWeight="Bold"
 									   HorizontalAlignment="Center" VerticalAlignment="Center"
 									   IsVisible="{Binding DestinationExists}"
-									   ToolTip.Tip="The destination file already exists. Sorting skips this file."/>
+									   ToolTip.Tip="The destination file already exists. Sorting asks before it overwrites it."/>
 						</DataTemplate>
 					</DataGridTemplateColumn.CellTemplate>
 				</DataGridTemplateColumn>

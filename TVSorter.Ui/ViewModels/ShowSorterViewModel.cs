@@ -338,11 +338,45 @@ public class ShowSorterViewModel : ViewModelBase
 
     private async Task SortShowsAsync()
     {
+        const int MaxListedFiles = 10;
+
+        var items = FileResults.Where(x => x.IsChecked).ToList();
+
+        // Checked again now, the destination can have changed since the scan.
+        var existing = await Task.Run(() => items.Where(x => DestinationExists(x.FileResult)).ToList());
+        foreach (var item in items)
+        {
+            item.DestinationExists = existing.Contains(item);
+        }
+
+        if (existing.Count > 0)
+        {
+            var paths = existing.Take(MaxListedFiles).Select(x => x.DestinationPath ?? string.Empty).ToList();
+            if (existing.Count > MaxListedFiles)
+            {
+                paths.Add($"... and {existing.Count - MaxListedFiles} more");
+            }
+
+            var what = existing.Count == 1
+                ? "The destination file of 1 checked file already exists"
+                : $"The destination files of {existing.Count} checked files already exist";
+            var message = $"{what}:\n\n{string.Join("\n", paths)}\n\n" +
+                          "Overwrite replaces them, the files that are there now are deleted permanently. " +
+                          "Cancel sorts nothing, so you can uncheck or delete the duplicates first.";
+
+            if (!await App.ConfirmAsync("Destination Already Exists", message, "Overwrite"))
+            {
+                return;
+            }
+        }
+
         try
         {
             SetIsBusy(true, "Moving files");
 
-            await Task.Run(() => _fileManager.MoveFile(FileResults.Where(x => x.IsChecked).Select(i => i.FileResult)));
+            // Only overwrites when it was just confirmed.
+            var overwrite = existing.Count > 0;
+            await Task.Run(() => _fileManager.MoveFile(items.Select(i => i.FileResult), overwrite));
             await ScanFoldersAsync();
         }
         catch (Exception)
