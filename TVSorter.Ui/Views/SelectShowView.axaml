@@ -1,19 +1,37 @@
 <Window xmlns="https://github.com/avaloniaui"
-			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-			 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-			 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-			 mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="100"
-			 Width="400" Height="100"
-			 x:Class="TVSorter.Ui.Views.SelectShowView">
-	<Grid ColumnDefinitions="50,*" RowDefinitions="*,*" Margin="10">
-		<Label Content="Show:" Grid.Row="0" Grid.Column="0" />
-		<ComboBox ItemsSource="{Binding Shows}" SelectedItem="{Binding SelectedShow}" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch">
-			<ComboBox.ItemTemplate>
-				<DataTemplate>
-					<Label Content="{Binding Name}"/>
+		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+		xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+		xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+		xmlns:vm="using:TVSorter.Ui.ViewModels"
+		xmlns:model="using:TVSorter.Model"
+		mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="130"
+		Width="420" Height="130"
+		WindowStartupLocation="CenterOwner"
+		CanResize="False"
+		x:Class="TVSorter.Ui.Views.SelectShowView"
+		x:DataType="vm:SelectShowViewModel">
+	<Grid ColumnDefinitions="50,*" RowDefinitions="Auto,*" Margin="10">
+		<Label Content="Show:" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" />
+		<!-- Typing filters the list on any part of the show name. -->
+		<AutoCompleteBox x:Name="ShowBox" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
+						 ItemsSource="{Binding Shows}"
+						 SelectedItem="{Binding SelectedShow, Mode=TwoWay}"
+						 ValueMemberBinding="{Binding Name}"
+						 FilterMode="Contains"
+						 MinimumPrefixLength="0"
+						 MaxDropDownHeight="300"
+						 PlaceholderText="Type to find a show..."
+						 ToolTip.Tip="Type part of the show's name, then pick it from the list.">
+			<AutoCompleteBox.ItemTemplate>
+				<DataTemplate x:DataType="model:TvShow">
+					<TextBlock Text="{Binding Name}" />
 				</DataTemplate>
-			</ComboBox.ItemTemplate>
-			</ComboBox>	
-		<Button Grid.ColumnSpan="2" Grid.Row="1" Command="{Binding ConfirmCommand}" Content="Confirm" HorizontalAlignment="Right"></Button>
+			</AutoCompleteBox.ItemTemplate>
+		</AutoCompleteBox>
+		<StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8"
+					HorizontalAlignment="Right" VerticalAlignment="Bottom">
+			<Button Content="Confirm" Width="80" IsDefault="True" Command="{Binding ConfirmCommand}" />
+			<Button Content="Cancel" Width="80" IsCancel="True" Command="{Binding CancelCommand}" />
+		</StackPanel>
 	</Grid>
 </Window>

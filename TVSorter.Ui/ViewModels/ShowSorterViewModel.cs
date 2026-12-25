@@ -187,17 +187,36 @@ public class ShowSorterViewModel : ViewModelBase
     private async Task SetShowAsync()
     {
         var viewModel = Locator.Current.GetRequiredService<SelectShowViewModel>();
-        var task = App.ShowDialog(viewModel, "Set Show");
-        if (task != null)
+        await viewModel.PrepareAsync();
+
+        try
         {
+            var task = App.ShowDialog(viewModel, "Set Show");
+            if (task == null)
+            {
+                return;
+            }
+
             await task;
+
+            // Dismissing the dialog leaves the files as they are.
+            var show = viewModel.SelectedShow;
+            if (!viewModel.Confirmed || show == null)
+            {
+                return;
+            }
 
             foreach (var fileResult in FileResults.Where(x => x.IsChecked))
             {
-                _scanManager.ResetShow(fileResult.FileResult, viewModel.SelectedShow);
+                _scanManager.ResetShow(fileResult.FileResult, show);
                 fileResult.DestinationPath = _fileResultManager.FormatOutputPath(fileResult.FileResult);
                 fileResult.Refresh();
             }
+        }
+        finally
+        {
+            // The dialog's view model is a singleton, don't let this choice bleed into its next use.
+            viewModel.Reset();
         }
     }
 

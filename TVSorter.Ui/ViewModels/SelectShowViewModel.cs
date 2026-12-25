@@ -1,7 +1,7 @@
-﻿using Castle.Core.Logging;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -13,21 +13,26 @@ namespace TVSorter.Ui.ViewModels;
 public class SelectShowViewModel : ViewModelBase
 {
     private readonly ITvShowRepository _tvShowRepository;
-    private ObservableCollection<Model.TvShow> _shows = [];
+    private ObservableCollection<TvShow> _shows = [];
     private TvShow? _selectedShow;
 
     public SelectShowViewModel(ILogger<SelectShowViewModel> logger, ITvShowRepository tvShowRepository)
     {
         _tvShowRepository = tvShowRepository;
-        ConfirmCommand = ReactiveCommand.Create(() => SelectShow()/*, this.WhenAnyValue(x => x.SelectedShow != null)*/);
+        ConfirmCommand = ReactiveCommand.Create(
+            Confirm,
+            this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null));
+        CancelCommand = ReactiveCommand.Create(() => { App.CloseDialog(this, false); });
     }
 
-    public ICommand ConfirmCommand { get; set; }
+    public ICommand ConfirmCommand { get; }
 
-    public ObservableCollection<Model.TvShow> Shows
+    public ICommand CancelCommand { get; }
+
+    public ObservableCollection<TvShow> Shows
     {
-        get => new(_shows);
-        set => this.RaiseAndSetIfChanged(ref _shows, value);
+        get => _shows;
+        private set => this.RaiseAndSetIfChanged(ref _shows, value);
     }
 
     public TvShow? SelectedShow
@@ -36,11 +41,34 @@ public class SelectShowViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _selectedShow, value);
     }
 
-    public override async Task InitializeView(CancellationToken cancellationToken) 
-        => Shows = new ObservableCollection<TvShow>(await _tvShowRepository.GetTvShowsAsync(cancellationToken));
+    /// <summary>
+    ///     Gets a value indicating whether the dialog was confirmed rather than dismissed.
+    /// </summary>
+    public bool Confirmed { get; private set; }
 
-    public void SelectShow()
+    /// <summary>
+    ///     Clears the previous choice and reloads the shows. This view model is a singleton,
+    ///     so it is called before every use of the dialog.
+    /// </summary>
+    public async Task PrepareAsync(CancellationToken cancellationToken = default)
     {
+        Reset();
+        var shows = await _tvShowRepository.GetTvShowsAsync(cancellationToken);
+        Shows = new ObservableCollection<TvShow>(shows.OrderBy(x => x.Name));
+    }
+
+    /// <summary>
+    ///     Forgets the selected show, so it can't be applied by a later use of the dialog.
+    /// </summary>
+    public void Reset()
+    {
+        Confirmed = false;
+        SelectedShow = null;
+    }
+
+    private void Confirm()
+    {
+        Confirmed = true;
         App.CloseDialog(this, true);
     }
 }
