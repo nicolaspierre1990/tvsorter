@@ -16,7 +16,7 @@ public class SelectShowViewModel : ViewModelBase
     private ObservableCollection<TvShow> _shows = [];
     private TvShow? _selectedShow;
 
-    public SelectShowViewModel(ILogger<SelectShowViewModel> logger, ITvShowRepository tvShowRepository)
+    public SelectShowViewModel(ITvShowRepository tvShowRepository)
     {
         _tvShowRepository = tvShowRepository;
         ConfirmCommand = ReactiveCommand.Create(

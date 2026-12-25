@@ -70,20 +70,6 @@ public class DirectoryInfoWrap : IDirectoryInfo
     }
 
     /// <summary>
-    ///     Creates a file under this directory.
-    /// </summary>
-    /// <param name="name">
-    ///     The name of the file to create.
-    /// </param>
-    /// <returns>
-    ///     The IFileInfo for the new file.
-    /// </returns>
-    public IFileInfo CreateFile(string name)
-    {
-        return new FileInfoWrap(FullName + Path.DirectorySeparatorChar + name);
-    }
-
-    /// <summary>
     ///     Deletes the directory.
     /// </summary>
     /// <param name="recursive">

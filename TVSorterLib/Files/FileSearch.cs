@@ -26,12 +26,6 @@ namespace TVSorter.Files;
 /// <remarks>
 ///     Initialises a new instance of the <see cref="FileSearch" /> class.
 /// </remarks>
-/// <param name="storageProvider">
-///     The storage provider.
-/// </param>
-/// <param name="dataProvider">
-///     The data provider.
-/// </param>
 /// <param name="scanManager">
 ///     The scan manager.
 /// </param>
@@ -39,8 +33,6 @@ namespace TVSorter.Files;
 ///     The file manager.
 /// </param>
 public class FileSearch(
-    IStorageProvider storageProvider,
-    IDataProvider dataProvider,
     IScanManager scanManager,
     IFileManager fileManager,
     ILogger<FileSearch> logger) : IFileSearch
@@ -56,16 +48,6 @@ public class FileSearch(
     ///     The scan manager.
     /// </summary>
     private readonly IScanManager scanManager = scanManager;
-
-    /// <summary>
-    ///     The data provider.
-    /// </summary>
-    private readonly IDataProvider dataProvider = dataProvider;
-
-    /// <summary>
-    ///     The storage provider.
-    /// </summary>
-    private readonly IStorageProvider storageProvider = storageProvider;
 
     /// <summary>
     ///     Gets the results of the search.

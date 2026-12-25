@@ -67,12 +67,4 @@ public interface IFileInfo
     ///     The destination to move to.
     /// </param>
     void MoveTo(string destFileName);
-
-    /// <summary>
-    ///     Writes all the specified text into the file, creating it if it doesn't exist.
-    /// </summary>
-    /// <param name="text">
-    ///     The text to write.
-    /// </param>
-    void WriteAllText(string text);
 }

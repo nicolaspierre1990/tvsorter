@@ -29,11 +29,6 @@ namespace TVSorter.Files;
 public class ScanManager : IScanManager
 {
     /// <summary>
-    ///     The data provider to use.
-    /// </summary>
-    private readonly IDataProvider dataProvider;
-
-    /// <summary>
     ///     The current settings of the system.
     /// </summary>
     private readonly Settings settings;
@@ -84,9 +79,6 @@ public class ScanManager : IScanManager
     /// <param name="storageProvider">
     ///     The storage provider to use.
     /// </param>
-    /// <param name="dataProvider">
-    ///     The data provider to use.
-    /// </param>
     /// <param name="tvShowRepository">
     ///     The TV show repository.
     /// </param>
@@ -94,13 +86,11 @@ public class ScanManager : IScanManager
 
     public ScanManager(
         IStorageProvider storageProvider,
-        IDataProvider dataProvider,
         ITvShowRepository tvShowRepository,
         ILogger<ScanManager> logger)
     {
         this.logger = logger;
         this.storageProvider = storageProvider;
-        this.dataProvider = dataProvider;
         settings = storageProvider.Settings;
         this.tvShowRepository = tvShowRepository;
         tvShows = tvShowRepository.GetTvShows().ToList();

@@ -37,18 +37,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IStorageProvider, SQLLiteProvider>();
         services.AddSingleton<ISettingsRepository, SettingsRepository>();
 
-        // Migration of the legacy XML storage.
-        services.AddSingleton<IStorageMigration, Version2Migration>();
-        services.AddSingleton<IStorageMigration, Version3Migration>();
-        services.AddSingleton<IStorageMigration, Version4Migration>();
-        services.AddSingleton<IStorageMigration, Version5Migration>();
-        services.AddTransient<ITextReaderProvider, TextReaderProvider>();
-        services.AddSingleton<IXmlValidator, XmlValidator>();
-        services.AddSingleton<IXmlMigration, XmlMigration>();
-        services.AddSingleton<XMLToSQLMigration>();
-
         // Data provider.
-        services.AddSingleton<IStreamWriter, StreamWriter>();
         services.AddSingleton<IDataProvider, TvdbV2>();
 
         // Files and shows.

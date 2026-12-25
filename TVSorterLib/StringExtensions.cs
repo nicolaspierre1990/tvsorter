@@ -77,19 +77,6 @@ public static class StringExtensions
     private static readonly char[] SpecialChars = ['?', ':', ';', ',', '#', '~', '(', ')', '&', '%', '$'];
 
     /// <summary>
-    ///     Returns a string that is exactly the length specified, either truncating or padding the specified string.
-    /// </summary>
-    /// <param name="str">The string to format.</param>
-    /// <param name="length">The target length.</param>
-    /// <returns>The formatting string.</returns>
-    public static string FormatLength(this string str, int length)
-    {
-        var format = "{0,-" + length + "}";
-        var arg = str.Length > length ? str[..length] : str;
-        return string.Format(format, arg);
-    }
-
-    /// <summary>
     ///     Returns a string that is truncated to the specified length if it is longer.
     /// </summary>
     /// <param name="str">The string to truncate.</param>

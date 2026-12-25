@@ -10,28 +10,12 @@ using TVSorter.Model;
 
 namespace TVSorter.Data.TvdbV2;
 
-public class TvdbV2(ITvdbSeries series, ITvdbSearch search, ITvdbUpdate update, IStreamWriter streamWriter, ILogger<TvdbV2> logger) : IDataProvider
+public class TvdbV2(ITvdbSeries series, ITvdbSearch search, ITvdbUpdate update, ILogger<TvdbV2> logger) : IDataProvider
 {
     private readonly ILogger<TvdbV2> logger = logger;
-    private static string TvDbArtWorkBaseUri = "https://artworks.thetvdb.com{0}";
     private readonly ITvdbSearch search = search;
     private readonly ITvdbSeries series = series;
-    private readonly IStreamWriter streamWriter = streamWriter;
     private readonly ITvdbUpdate update = update;
-
-    /// <inheritdoc/>
-    public List<TvShow> SearchShow(string name)
-    {
-        throw new NotSupportedException("Synchronous search is not supported. Use SearchShowAsync instead.");
-        //try
-        //{
-        //    return SearchShowAsync(name).GetAwaiter().GetResult();
-        //}
-        //catch (TvdbRequestException)
-        //{
-        //    return [];
-        //}
-    }
 
     public async Task<List<TvShow>> SearchShowAsync(string name, CancellationToken cancellationToken = default)
     {

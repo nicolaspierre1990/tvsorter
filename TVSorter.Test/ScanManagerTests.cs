@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using AwesomeAssertions;
 using NSubstitute;
 using TVSorter.Data;
@@ -36,7 +37,7 @@ public class ScanManagerTests : ManagerTestBase
 
         dataProvider = Substitute.For<IDataProvider>();
         tvShowRepository = new TvShowRepository(StorageProvider, dataProvider, NullLogger<TvShowRepository>.Instance);
-        scanManager = new ScanManager(StorageProvider, dataProvider, tvShowRepository, NullLogger<ScanManager>.Instance);
+        scanManager = new ScanManager(StorageProvider, tvShowRepository, NullLogger<ScanManager>.Instance);
     }
 
     /// <summary>
@@ -117,7 +118,7 @@ public class ScanManagerTests : ManagerTestBase
         var alpha = TestShows.First();
 
         // When the data provider is searched for ShowName, return Alpha.
-        dataProvider.SearchShow("ShowName").Returns([alpha]);
+        dataProvider.SearchShowAsync("ShowName", Arg.Any<CancellationToken>()).Returns(new List<TvShow> { alpha });
 
         // Create the file to be searched.
         CreateTestFile(Root, "ShowName.S01E01.avi");
@@ -150,7 +151,7 @@ public class ScanManagerTests : ManagerTestBase
         CreateTestFile(Root, "Delta.S01E01.avi");
 
         // When the data provider searches for Delta return the delta show.
-        dataProvider.SearchShow("Delta").Returns([delta]);
+        dataProvider.SearchShowAsync("Delta", Arg.Any<CancellationToken>()).Returns(new List<TvShow> { delta });
 
         // When the show is saved, get the new show. A new one will be created by
         // TvShow.FromSearchResult
@@ -423,8 +424,8 @@ public class ScanManagerTests : ManagerTestBase
         var delta = new TvShow { Name = "Delta", TvdbId = 4, FolderName = "Delta Folder" };
         var delta2 = new TvShow { Name = "Delta2", TvdbId = 5, FolderName = "Delta2 Folder" };
 
-        dataProvider.SearchShow("Gamma Folder").Returns([gamma]);
-        dataProvider.SearchShow("Delta Folder").Returns([delta, delta2]);
+        dataProvider.SearchShowAsync("Gamma Folder", Arg.Any<CancellationToken>()).Returns(new List<TvShow> { gamma });
+        dataProvider.SearchShowAsync("Delta Folder", Arg.Any<CancellationToken>()).Returns(new List<TvShow> { delta, delta2 });
 
         // Create the directories that will be searched.
         CreateTestDirectory(Root, "Alpha Folder", "Beta Folder", "Gamma Folder", "Delta Folder");
@@ -432,15 +433,15 @@ public class ScanManagerTests : ManagerTestBase
         var results = scanManager.SearchNewShows(new[] { Root });
 
         // Assert that dataProvider.SearchShow was not called for Alpha and Beta since they already exist in storage.
-        dataProvider.DidNotReceive().SearchShow("Alpha Folder");
-        dataProvider.DidNotReceive().SearchShow("Beta Folder");
+        dataProvider.DidNotReceive().SearchShowAsync("Alpha Folder", Arg.Any<CancellationToken>());
+        dataProvider.DidNotReceive().SearchShowAsync("Beta Folder", Arg.Any<CancellationToken>());
 
         // Assert that other shows where only searched once.
-        dataProvider.Received(1).SearchShow("Gamma Folder");
-        dataProvider.Received(1).SearchShow("Delta Folder");
+        dataProvider.Received(1).SearchShowAsync("Gamma Folder", Arg.Any<CancellationToken>());
+        dataProvider.Received(1).SearchShowAsync("Delta Folder", Arg.Any<CancellationToken>());
 
         // Ensure that there were only 2 calls in total.
-        dataProvider.ReceivedWithAnyArgs(2).SearchShow(Arg.Any<string>());
+        dataProvider.ReceivedWithAnyArgs(2).SearchShowAsync(default, default);
 
         // Ensure that the Gamma show was saved as there was only one result.
         StorageProvider.Received(1).SaveShow(gamma);

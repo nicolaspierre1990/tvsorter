@@ -19,16 +19,6 @@ namespace TVSorter.Data;
 /// </summary>
 public interface IDataProvider
 {
-    /// <summary>
-    ///     Search for a show.
-    /// </summary>
-    /// <param name="name">
-    ///     The name to search for.
-    /// </param>
-    /// <returns>
-    ///     The list of results.
-    /// </returns>
-    List<TvShow> SearchShow(string name);
 
     /// <summary>
     /// Searches the show asynchronous.

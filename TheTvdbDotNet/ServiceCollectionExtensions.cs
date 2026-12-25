@@ -27,7 +27,6 @@ public static class ServiceCollectionExtensions
         // Created by hand: the class also has a constructor that takes an HttpClient.
         services.AddSingleton<ITvdbHttpClient>(_ => new TvdbHttpClient());
         services.AddSingleton<IAuthenticatedTvdbHttpClient, AuthenticatedTvdbHttpClient>();
-        services.AddSingleton<ITvdbBannersHttpClient, TvdbBannersHttpClient>();
         services.AddSingleton<ITvdbSeries, TvdbSeriesRepository>();
         services.AddSingleton<ITvdbSearch, TvdbSearchRepository>();
         services.AddSingleton<ITvdbUpdate, TvdbUpdateRepository>();

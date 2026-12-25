@@ -50,17 +50,6 @@ public class SplashScreenViewModel : ViewModelBase
                 await Task.Delay(100);
             }
 
-            ProgressValue = 35;
-            ProgressText = "Checking old xml file presence";
-            _logger.LogInformation("Checking for legacy XML file");
-
-            // Check for old XML file and migrate if necessary
-            var xmlPath = Path.Combine(Directory.GetCurrentDirectory(), "TVSorter.xml");
-            if (File.Exists(xmlPath))
-            {
-                await MigrateFromXmlAsync();
-            }
-
             ProgressValue = 80;
             ProgressText = "Loading Data";
             _logger.LogInformation("Loading data");
@@ -81,47 +70,6 @@ public class SplashScreenViewModel : ViewModelBase
         {
             _logger.LogError(ex, "Error during initialization");
             ProgressText = "Initialization failed";
-            throw;
-        }
-    }
-
-    private async Task MigrateFromXmlAsync()
-    {
-        try
-        {
-            _logger.LogInformation("Starting XML to SQL migration");
-            
-            // Resolve XMLToSQLMigration from DI container
-            var migration = App.GetService<XMLToSQLMigration>();
-            if (migration == null)
-            {
-                _logger.LogWarning("XMLToSQLMigration service not registered, skipping migration");
-                return;
-            }
-
-            migration.MigrationPartCompleted += (sender, args) =>
-            {
-                ProgressValue += 5;
-                ProgressText = args.MigrationPart;
-                _logger.LogInformation("Migration step: {Step}", args.MigrationPart);
-            };
-
-            await migration.MigrateToSqlAsync();
-
-            // Remove .xsd files
-            foreach (var xmlSchemaPath in Directory.GetFiles(Directory.GetCurrentDirectory(), "*.xsd", SearchOption.TopDirectoryOnly))
-            {
-                File.Delete(xmlSchemaPath);
-                _logger.LogInformation("Deleted schema file: {File}", xmlSchemaPath);
-            }
-
-            // Delete old XML file
-            File.Delete(Path.Combine(Directory.GetCurrentDirectory(), "TVSorter.xml"));
-            _logger.LogInformation("Deleted legacy XML file");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error during XML migration");
             throw;
         }
     }

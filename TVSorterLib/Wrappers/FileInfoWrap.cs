@@ -104,17 +104,6 @@ public class FileInfoWrap : IFileInfo
     }
 
     /// <summary>
-    ///     Writes all the specified text into the file, creating it if it doesn't exist.
-    /// </summary>
-    /// <param name="text">
-    ///     The text to write.
-    /// </param>
-    public void WriteAllText(string text)
-    {
-        File.WriteAllText(fileInfo.FullName, text);
-    }
-
-    /// <summary>
     ///     Converts a FileInfo array into an IFileInfo array.
     /// </summary>
     /// <param name="fileInfos">

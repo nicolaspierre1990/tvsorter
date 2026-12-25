@@ -39,11 +39,6 @@ public interface IStorageProvider
     MissingEpisodeSettings MissingEpisodeSettings { get; }
 
     /// <summary>
-    ///     Occurs when the settings are saved.
-    /// </summary>
-    event EventHandler SettingsSaved;
-
-    /// <summary>
     ///     Occurs when a TV Show is added.
     /// </summary>
     event EventHandler<TvShowEventArgs> TvShowAdded;

@@ -19,13 +19,11 @@ namespace TVSorter.Ui.ViewModels;
 public class ShowSorterViewModel : ViewModelBase
 {
     private readonly ILogger<ShowSorterViewModel> _logger;
-    private readonly ISettingsRepository _settingsRepository;
     private readonly IFileSearch _fileSearch;
     private readonly IScanManager _scanManager;
     private readonly IFileResultManager _fileResultManager;
     private readonly IFileManager _fileManager;
     private ObservableCollection<FileResultItem> _fileResults = new ObservableCollection<FileResultItem>();
-    private Settings _sorterSettings;
     private int _checkedCount;
     public ICommand ScanFoldersCommand { get; set; }
     public ICommand SortShowsCommand { get; set; }
@@ -72,15 +70,12 @@ public class ShowSorterViewModel : ViewModelBase
 
     public ShowSorterViewModel(
         ILogger<ShowSorterViewModel> logger,
-        ISettingsRepository settingsRepository,
         IFileResultManager fileResultManager,
         IFileManager fileManager,
         IFileSearch fileSearch,
         IScanManager scanManager)
     {
         _logger = logger;
-        _settingsRepository = settingsRepository;
-        _settingsRepository.SettingsUpdated += async (s, e) => _sorterSettings = JsonSerializer.Deserialize<Settings>(e.Settings.SettingValue) ?? throw new InvalidOperationException("Failed to deserialize settings.");
         _fileSearch = fileSearch;
         _scanManager = scanManager;
         _fileResultManager = fileResultManager;
@@ -98,12 +93,6 @@ public class ShowSorterViewModel : ViewModelBase
         SetShowCommand = ReactiveCommand.CreateFromTask(SetShowAsync, anyChecked);
         SetEpisodeCommand = ReactiveCommand.CreateFromTask(SetEpisodeAsync, oneChecked);
         DeleteFilesCommand = ReactiveCommand.CreateFromTask(DeleteFilesAsync, anyChecked);
-    }
-
-
-    public override async Task InitializeView(CancellationToken cancellationToken)
-    {
-        _sorterSettings = await _settingsRepository.LoadSettingsAsync<Settings>(Settings.SETTING_NAME, cancellationToken);
     }
 
     private void OnFileResultItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

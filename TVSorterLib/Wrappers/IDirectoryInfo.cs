@@ -43,17 +43,6 @@ public interface IDirectoryInfo
     void Create();
 
     /// <summary>
-    ///     Creates a file under this directory.
-    /// </summary>
-    /// <param name="name">
-    ///     The name of the file to create.
-    /// </param>
-    /// <returns>
-    ///     The IFileInfo for the new file.
-    /// </returns>
-    IFileInfo CreateFile(string name);
-
-    /// <summary>
     ///     Deletes the directory.
     /// </summary>
     /// <param name="recursive">

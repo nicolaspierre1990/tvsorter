@@ -36,8 +36,6 @@ public class SQLLiteProvider : IStorageProvider
     ///   <c>true</c> if this instance is available; otherwise, <c>false</c>.
     /// </value>
     public bool IsAvailable { get; private set; }
-
-    public event EventHandler SettingsSaved;
     public event EventHandler<TvShowEventArgs> TvShowAdded;
     public event EventHandler<TvShowEventArgs> TvShowChanged;
     public event EventHandler<TvShowEventArgs> TvShowRemoved;
@@ -131,7 +129,6 @@ public class SQLLiteProvider : IStorageProvider
         }
 
         dbContext.SaveChanges();
-        OnSettingsSaved();
     }
 
     public void SaveSettings()
@@ -150,7 +147,6 @@ public class SQLLiteProvider : IStorageProvider
         }
 
         dbContext.SaveChanges();
-        OnSettingsSaved();
     }
 
     public void SaveShow(TvShow show)
@@ -187,11 +183,6 @@ public class SQLLiteProvider : IStorageProvider
         LoadSettings();
         IsAvailable = true;
     }
-
-    /// <summary>
-    ///     Fires the SettingsSaved event.
-    /// </summary>
-    private void OnSettingsSaved() => SettingsSaved?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
     ///     Fires a TVShow added event.
