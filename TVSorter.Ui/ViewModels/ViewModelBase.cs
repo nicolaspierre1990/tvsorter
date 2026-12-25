@@ -9,6 +9,14 @@ public class ViewModelBase : ReactiveObject
 {
     private const string DefaultBusyTitle = "Loading...";
 
+    // The number of view models that are busy, for ActiveTaskChanged. Only used on the UI thread.
+    private static int _busyCount;
+
+    /// <summary>
+    ///     Occurs when a view model starts a task, with its name, and when the last one ends, with null.
+    /// </summary>
+    public static event Action<string?>? ActiveTaskChanged;
+
     private bool _isBusy;
     private bool _isInitialized;
     private string _busyTitle = DefaultBusyTitle;
@@ -104,7 +112,23 @@ public class ViewModelBase : ReactiveObject
             Listen(false);
         }
 
+        var wasBusy = IsBusy;
         IsBusy = isBusy;
+
+        if (isBusy)
+        {
+            if (!wasBusy)
+            {
+                _busyCount++;
+            }
+
+            ActiveTaskChanged?.Invoke(BusyTitle);
+        }
+        else if (wasBusy && --_busyCount <= 0)
+        {
+            _busyCount = 0;
+            ActiveTaskChanged?.Invoke(null);
+        }
     }
 
     /// <summary>

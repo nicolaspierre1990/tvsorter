@@ -178,6 +178,17 @@
 			<Setter Property="Foreground" Value="#1A1A1A"/>
 		</Style>
 
+		<!-- Status bar -->
+		<Style Selector="TextBlock.lastMessage">
+			<Setter Property="Foreground" Value="#666666"/>
+		</Style>
+		<Style Selector="TextBlock.lastMessage.warning">
+			<Setter Property="Foreground" Value="#8A5300"/>
+		</Style>
+		<Style Selector="TextBlock.lastMessage.error">
+			<Setter Property="Foreground" Value="#C62828"/>
+		</Style>
+
 		<Style Selector="ListBox">
 			<Setter Property="Background" Value="White"/>
 			<Setter Property="Foreground" Value="#1A1A1A"/>
@@ -246,17 +257,32 @@
 			</TabControl.Items>
 		</TabControl>
 
-		<!-- Status Bar (placeholder for future use) -->
+		<!-- Status Bar: the running task on the left, the latest log message on the right -->
 		<Border Grid.Row="2"
 				Background="#F0F0F0"
 				BorderBrush="#E0E0E0"
 				BorderThickness="0,1,0,0"
 				Padding="10,4"
 				Height="28">
-			<TextBlock Text="Ready"
-					   FontSize="12"
-					   Foreground="#666666"
-					   VerticalAlignment="Center"/>
+			<Grid ColumnDefinitions="Auto,*">
+				<TextBlock Grid.Column="0"
+						   Text="{Binding StatusText}"
+						   FontSize="12"
+						   Foreground="#666666"
+						   VerticalAlignment="Center"
+						   ToolTip.Tip="The task that is running."/>
+				<TextBlock Grid.Column="1"
+						   Classes="lastMessage"
+						   Classes.warning="{Binding LastMessageIsWarning}"
+						   Classes.error="{Binding LastMessageIsError}"
+						   Text="{Binding LastMessage}"
+						   FontSize="12"
+						   Margin="24,0,0,0"
+						   HorizontalAlignment="Right"
+						   VerticalAlignment="Center"
+						   TextTrimming="CharacterEllipsis"
+						   ToolTip.Tip="The latest log message. The Logs tab has all of them."/>
+			</Grid>
 		</Border>
 	</Grid>
 </Window>

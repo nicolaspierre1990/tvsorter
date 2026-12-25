@@ -1,4 +1,5 @@
-﻿using ReactiveUI;
+﻿using Avalonia.Threading;
+using ReactiveUI;
 using ReactiveUI.Primitives;
 using Splat;
 using System;
@@ -9,7 +10,13 @@ namespace TVSorter.Ui.ViewModels;
 
 public class MainWindowViewModel : ViewModelBase
 {
+    private const string ReadyStatus = "Ready";
+
     private string _title = default!;
+    private string _statusText = ReadyStatus;
+    private string _lastMessage = string.Empty;
+    private bool _lastMessageIsWarning;
+    private bool _lastMessageIsError;
     public ReactiveCommand<RxVoid, RxVoid> ExitCommand { get; set; }
     public ReactiveCommand<RxVoid, RxVoid> AddShowsCommand { get; set; }
 
@@ -19,11 +26,59 @@ public class MainWindowViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _title, value);
     }
 
+    /// <summary>
+    ///     Gets the task that is running, or that the application is ready.
+    /// </summary>
+    public string StatusText
+    {
+        get => _statusText;
+        private set => this.RaiseAndSetIfChanged(ref _statusText, value);
+    }
+
+    /// <summary>
+    ///     Gets the latest message of the log, with its time.
+    /// </summary>
+    public string LastMessage
+    {
+        get => _lastMessage;
+        private set => this.RaiseAndSetIfChanged(ref _lastMessage, value);
+    }
+
+    public bool LastMessageIsWarning
+    {
+        get => _lastMessageIsWarning;
+        private set => this.RaiseAndSetIfChanged(ref _lastMessageIsWarning, value);
+    }
+
+    public bool LastMessageIsError
+    {
+        get => _lastMessageIsError;
+        private set => this.RaiseAndSetIfChanged(ref _lastMessageIsError, value);
+    }
+
     public MainWindowViewModel()
     {
+        // The main window lives as long as the application, so these are never unsubscribed.
+        ActiveTaskChanged += task => StatusText = task == null ? ReadyStatus : task.TrimEnd('.') + "...";
+        Logger.LogMessage += OnLogMessage;
+
         ExitCommand = ReactiveCommand.Create(() => Environment.Exit(0));
         AddShowsCommand = ReactiveCommand.CreateFromTask(OpenAddShowsDialogAsync);
         Title = $"TVSorter {App.CurrentVersion}";
+    }
+
+    private void OnLogMessage(object? sender, LogMessageEventArgs e)
+    {
+        // Library messages are raised from background threads.
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => OnLogMessage(sender, e), DispatcherPriority.Background);
+            return;
+        }
+
+        LastMessage = e.ToString();
+        LastMessageIsWarning = e.Type == LogType.Warning;
+        LastMessageIsError = e.Type == LogType.Error;
     }
 
     private async Task OpenAddShowsDialogAsync()
