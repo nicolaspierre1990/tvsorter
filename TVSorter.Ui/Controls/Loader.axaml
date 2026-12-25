@@ -16,11 +16,11 @@
 				<Grid ColumnDefinitions="*,Auto">
 					<TextBlock Grid.Column="0" Text="{Binding BusyTitle}" FontSize="16" FontWeight="SemiBold"
 							   Foreground="#1A1A1A" TextTrimming="CharacterEllipsis"/>
-					<TextBlock Grid.Column="1" Text="{Binding ProgressText}" Foreground="#666666"
+					<TextBlock Grid.Column="1" Text="{Binding BusyProgressText}" Foreground="#666666"
 							   VerticalAlignment="Center" Margin="12,0,0,0"/>
 				</Grid>
-				<ProgressBar IsIndeterminate="{Binding IsProgressIndeterminate}"
-							 Minimum="0" Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue}"
+				<ProgressBar IsIndeterminate="{Binding IsBusyProgressIndeterminate}"
+							 Minimum="0" Maximum="{Binding BusyProgressMaximum}" Value="{Binding BusyProgressValue}"
 							 Height="8" MinHeight="8" CornerRadius="4" HorizontalAlignment="Stretch"/>
 				<!-- The item being worked on, or the latest log message. One line, so the card doesn't jump. -->
 				<TextBlock Text="{Binding BusyDetail}" Foreground="#666666" FontSize="12" Height="16"

@@ -60,19 +60,19 @@ public class ViewModelBase : ReactiveObject
     /// <summary>
     ///     Gets the progress as text, such as "12 of 340", empty while it isn't known.
     /// </summary>
-    public string ProgressText
+    public string BusyProgressText
     {
         get => _progressText;
         private set => this.RaiseAndSetIfChanged(ref _progressText, value);
     }
 
-    public double ProgressValue
+    public double BusyProgressValue
     {
         get => _progressValue;
         private set => this.RaiseAndSetIfChanged(ref _progressValue, value);
     }
 
-    public double ProgressMaximum
+    public double BusyProgressMaximum
     {
         get => _progressMaximum;
         private set => this.RaiseAndSetIfChanged(ref _progressMaximum, value);
@@ -81,7 +81,7 @@ public class ViewModelBase : ReactiveObject
     /// <summary>
     ///     Gets a value indicating whether the task hasn't reported how far it is.
     /// </summary>
-    public bool IsProgressIndeterminate
+    public bool IsBusyProgressIndeterminate
     {
         get => _isProgressIndeterminate;
         private set => this.RaiseAndSetIfChanged(ref _isProgressIndeterminate, value);
@@ -235,15 +235,15 @@ public class ViewModelBase : ReactiveObject
     {
         if (total > 0)
         {
-            ProgressMaximum = total;
-            ProgressValue = Math.Min(current, total);
-            ProgressText = $"{Math.Min(current, total)} of {total}";
-            IsProgressIndeterminate = false;
+            BusyProgressMaximum = total;
+            BusyProgressValue = Math.Min(current, total);
+            BusyProgressText = $"{Math.Min(current, total)} of {total}";
+            IsBusyProgressIndeterminate = false;
         }
         else
         {
-            IsProgressIndeterminate = true;
-            ProgressText = string.Empty;
+            IsBusyProgressIndeterminate = true;
+            BusyProgressText = string.Empty;
         }
     }
 }
