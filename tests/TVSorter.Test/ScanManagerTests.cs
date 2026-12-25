@@ -148,6 +148,72 @@ public class ScanManagerTests : ManagerTestBase
         => StorageProvider.LoadTvShowsAsync(Arg.Any<CancellationToken>()).Returns(_ => shows.ToList());
 
     [Fact]
+    public void ResettingTheShowOfAFileWithoutAnEpisodeNumberLeavesItWithoutEpisode()
+    {
+        var file = CreateTestFile(Root, "Alpha.Special.avi")[0];
+        var alpha = TestShows.First();
+        var result = new FileResult { InputFile = file, Episode = alpha.Episodes[0] };
+
+        scanManager.ResetShow(result, alpha);
+
+        result.Show.Should().BeSameAs(alpha);
+        result.Episode.Should().BeNull();
+    }
+
+    /// <summary>
+    ///     An expression has to give a season and an episode, or a year, a month and a day.
+    /// </summary>
+    [Theory]
+    [InlineData(@"special", "Alpha.Show.special.avi")]
+    [InlineData(@"s(?<S>\d+)", "Alpha.Show.s01.avi")]
+    [InlineData(@"(?<Y>\d{4})", "Alpha.Show.2012.avi")]
+    [InlineData(@"(?<Y>\d{4})\.(?<M>\d\d)", "Alpha.Show.2012.01.avi")]
+    public async Task AnExpressionThatGivesNoEpisodeOrDateIsRefused(string expression, string fileName)
+    {
+        StorageProvider.Settings.RegularExpressions = [expression];
+        CreateTestFile(Root, fileName);
+
+        var refresh = () => scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+
+        (await refresh.Should().ThrowAsync<Exception>()).WithMessage("Invalid regular expression.");
+    }
+
+    [Fact]
+    public async Task ADirectoryThatCannotBeReadFailsTheScan()
+    {
+        StorageProvider.Settings.RecurseSubdirectories = true;
+        CreateTestFile(Root, "Alpha.S01E01.avi");
+        Root.GetDirectories().Returns(_ => throw new UnauthorizedAccessException("No access"));
+
+        var refresh = () => scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+
+        // Counting the subdirectories for the progress must not hide the error, the scan gives it.
+        (await refresh.Should().ThrowAsync<UnauthorizedAccessException>()).WithMessage("No access");
+    }
+
+    [Fact]
+    public async Task OfSeveralSearchResultsOnlyAnExactNameIsAdded()
+    {
+        TvShow Found(int id, string name) => new() { Name = name, FolderName = name, TvdbId = id };
+        dataProvider.SearchShowAsync("Gamma", Arg.Any<CancellationToken>())
+            .Returns(new List<TvShow> { Found(3, "gamma"), Found(4, "Gamma Two") });
+        dataProvider.SearchShowAsync("Delta", Arg.Any<CancellationToken>())
+            .Returns(new List<TvShow> { Found(5, "Delta Force"), Found(6, "Delta Two") });
+        dataProvider.When(x => x.UpdateShowAsync(Arg.Any<TvShow>(), Arg.Any<CancellationToken>()))
+            .Do(x => x.Arg<TvShow>().Episodes = [new Episode { TvdbId = "31", SeasonNumber = 1, EpisodeNumber = 1 }]);
+        CreateTestFile(Root, "Gamma.S01E01.avi", "Delta.S01E01.avi");
+
+        var results = await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+
+        var gamma = results.Single(x => x.ShowName == "Gamma");
+        gamma.Show.TvdbId.Should().Be(3);
+        gamma.Episode.TvdbId.Should().Be("31");
+        results.Single(x => x.ShowName == "Delta").Show.Should().BeNull("none of the results has that name");
+        await StorageProvider.Received().SaveShowAsync(Arg.Is<TvShow>(x => x.TvdbId == 3), Arg.Any<CancellationToken>());
+        await StorageProvider.DidNotReceive().SaveShowAsync(Arg.Is<TvShow>(x => x.TvdbId != 3), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task AShowThatIsNotFoundIsSearchedOnce()
     {
         dataProvider.SearchShowAsync("Nope", Arg.Any<CancellationToken>()).Returns(new List<TvShow>());
@@ -252,6 +318,13 @@ public class ScanManagerTests : ManagerTestBase
         StorageProvider.TvShowRemoved += Raise.EventWith(new TvShowEventArgs(renamed));
         results = await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
         results.Should().OnlyContain(x => x.Show == null);
+
+        // Removing a show that is not known changes nothing, a change of one makes it known.
+        StorageProvider.TvShowRemoved += Raise.EventWith(new TvShowEventArgs(renamed));
+        StorageProvider.TvShowChanged += Raise.EventWith(new TvShowEventArgs(gamma));
+        results = await scanManager.RefreshAsync(Root, TestContext.Current.CancellationToken);
+        results.Single(x => x.ShowName == "Gamma").Show.Should().BeSameAs(gamma);
+        results.Single(x => x.ShowName == "Renamed").Show.Should().BeNull();
     }
 
     [Fact]

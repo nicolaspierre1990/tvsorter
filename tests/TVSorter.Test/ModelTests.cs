@@ -79,6 +79,39 @@ public class ModelTests
     }
 
     [Fact]
+    public void TheSettingsTellWhichPropertyChanged()
+    {
+        var settings = new Settings();
+        var changed = new List<string>();
+        settings.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        settings.SourceDirectory = "Source";
+        settings.RecurseSubdirectories = true;
+        settings.FileExtensions = [".avi"];
+
+        changed.Should().Equal(
+            nameof(Settings.SourceDirectory),
+            nameof(Settings.RecurseSubdirectories),
+            nameof(Settings.FileExtensions));
+    }
+
+    [Fact]
+    public void ProgressIsDeterminateWhenTheTotalIsKnown()
+    {
+        new TaskProgressEventArgs(1, 4, "item").IsDeterminate.Should().BeTrue();
+        new TaskProgressEventArgs(0, 0, null).IsDeterminate.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AFileSafeNameHasNoCharactersThatAFileNameCannotHave()
+    {
+        "What: a \"show\"?".GetFileSafeName().Should().Be("What a show");
+
+        var ofNull = () => ((string)null).GetFileSafeName();
+        ofNull.Should().Throw<System.ArgumentNullException>();
+    }
+
+    [Fact]
     public void AShowIsKnownByItsNameItsFolderAndItsAlternateNames()
     {
         var show = new TvShow { Name = "Alpha: Show", FolderName = "Alpha Folder", AlternateNames = ["alt.name"] };

@@ -206,6 +206,96 @@ public sealed class FileSystemSortTests : IDisposable
     }
 
     [Fact]
+    public async Task ASubdirectoryThatStillHasASubdirectoryIsKept()
+    {
+        settings.DeleteEmptySubdirectories = true;
+        temp.CreateFile("source", "Outer", "alpha.s01e01.avi");
+        temp.CreateFile("source", "Outer", "Inner", "readme.txt");
+        var results = await ScanAsync();
+
+        await fileManager.MoveFileAsync(results, cancellationToken: Token);
+
+        File.Exists(SortedEpisodeOne).Should().BeTrue();
+        File.Exists(Path.Combine(source, "Outer", "Inner", "readme.txt")).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TheSourceDirectoryIsKeptWhenItsLastFileIsMoved()
+    {
+        settings.DeleteEmptySubdirectories = true;
+        temp.CreateFile("source", "alpha.s01e01.avi");
+        var results = await ScanAsync();
+
+        await fileManager.MoveFileAsync(results, cancellationToken: Token);
+
+        File.Exists(SortedEpisodeOne).Should().BeTrue();
+        Directory.Exists(source).Should().BeTrue();
+        Directory.GetFileSystemEntries(source).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AnEpisodeThatIsThereAsAnotherKindOfFileIsNotRenamed()
+    {
+        settings.RenameIfExists = true;
+        settings.FileExtensions = [".avi", ".mkv"];
+        var existing = temp.CreateFile("destination", "Alpha", "Season 1", "alpha.s01e01.old.mkv");
+        var file = temp.CreateFile("source", "alpha.s01e01.avi");
+        var results = await ScanAsync();
+
+        await fileManager.MoveFileAsync(results, cancellationToken: Token);
+
+        File.Exists(existing).Should().BeTrue();
+        File.Exists(file).Should().BeFalse();
+        File.ReadAllText(SortedEpisodeOne).Should().Be("content of alpha.s01e01.avi");
+    }
+
+    [Fact]
+    public async Task AnEpisodeThatIsThereTwiceIsNotRenamed()
+    {
+        settings.RenameIfExists = true;
+        var first = temp.CreateFile("destination", "Alpha", "Season 1", "alpha.s01e01.first.avi");
+        var second = temp.CreateFile("destination", "Alpha", "Season 1", "alpha.s01e01.second.avi");
+        temp.CreateFile("source", "alpha.s01e01.avi");
+        var results = await ScanAsync();
+
+        await fileManager.MoveFileAsync(results, cancellationToken: Token);
+
+        // Two files can't both get the name, so they are left and the new file is sorted.
+        File.Exists(first).Should().BeTrue();
+        File.Exists(second).Should().BeTrue();
+        File.ReadAllText(SortedEpisodeOne).Should().Be("content of alpha.s01e01.avi");
+    }
+
+    [Fact]
+    public async Task AnEpisodeThatIsThereUnderItsNameIsLeftAlone()
+    {
+        settings.RenameIfExists = true;
+        temp.CreateFile("destination", "Alpha", "Season 1", "Alpha.S01E01.avi");
+        var file = temp.CreateFile("source", "alpha.s01e01.avi");
+        var results = await ScanAsync();
+
+        await fileManager.MoveFileAsync(results, cancellationToken: Token);
+
+        File.ReadAllText(SortedEpisodeOne).Should().Be("content of Alpha.S01E01.avi");
+        File.Exists(file).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AFileThatIsAlreadyInItsPlaceIsNotReplacedByItself()
+    {
+        // The source directory is also where the files are sorted to.
+        settings.SourceDirectory = destination;
+        temp.CreateFile("destination", "Alpha", "Season 1", "Alpha.S01E01.avi");
+        var results = await ScanAsync();
+        results.Should().ContainSingle();
+
+        await fileManager.MoveFileAsync(results, overwrite: true, cancellationToken: Token);
+
+        File.ReadAllText(SortedEpisodeOne).Should().Be("content of Alpha.S01E01.avi");
+        alpha.Episodes[0].FileCount.Should().Be(0, "nothing was sorted");
+    }
+
+    [Fact]
     public async Task AnEpisodeThatIsThereUnderAnotherNameIsRenamedInsteadOfSortedAgain()
     {
         settings.RenameIfExists = true;

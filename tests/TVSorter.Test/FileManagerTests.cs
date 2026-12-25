@@ -45,6 +45,33 @@ public class FileManagerTests : ManagerTestBase
     private readonly FileManager fileManager;
 
     /// <summary>
+    ///     A file system can give a file without a directory. Such a file is still moved.
+    /// </summary>
+    [Fact]
+    public async Task AFileWithoutADirectoryIsMoved()
+    {
+        StorageProvider.Settings.DeleteEmptySubdirectories = true;
+        StorageProvider.Settings.OverwriteKeywords = [];
+        var file = CreateTestFile(Root, "alpha.s01e01.avi")[0];
+        file.Directory.Returns((IDirectoryInfo)null);
+        var result = new FileResult { Checked = true, Show = TestShows.First(), InputFile = file };
+        result.Episode = result.Show.Episodes.First();
+        result.Episodes = [result.Episode];
+
+        var destinationFile = Substitute.For<IFileInfo>();
+        destinationFile.FullName.Returns("the destination");
+        destinationFile.Name.Returns("the destination");
+        destinationFile.Directory.Returns((IDirectoryInfo)null);
+        destinationFile.Exists.Returns(false);
+        Root.GetFile(Arg.Any<string>()).Returns(destinationFile);
+
+        await fileManager.ProcessFilesAsync([result], FileManager.SortType.Move, Root, cancellationToken: TestContext.Current.CancellationToken);
+
+        file.Received(1).MoveTo("the destination");
+        result.Episode.FileCount.Should().Be(1);
+    }
+
+    /// <summary>
     ///     Tests that a destination file that already exists is skipped, and replaced when overwriting.
     /// </summary>
     [Fact]

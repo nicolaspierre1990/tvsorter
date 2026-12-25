@@ -163,6 +163,12 @@ public class TvShowRepositoryTests
     {
         var show = new TvShow { TvdbId = 1, Name = "Alpha" };
         var raised = new List<string>();
+
+        // Nobody listens yet.
+        storageProvider.TvShowAdded += Raise.EventWith(new TvShowEventArgs(show));
+        storageProvider.TvShowChanged += Raise.EventWith(new TvShowEventArgs(show));
+        storageProvider.TvShowRemoved += Raise.EventWith(new TvShowEventArgs(show));
+
         repository.TvShowAdded += (_, e) => raised.Add("added " + e.TvShow.Name);
         repository.TvShowChanged += (_, e) => raised.Add("changed " + e.TvShow.Name);
         repository.TvShowRemoved += (_, e) => raised.Add("removed " + e.TvShow.Name);

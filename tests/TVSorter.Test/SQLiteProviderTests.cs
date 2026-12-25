@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging.Abstractions;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -180,6 +181,46 @@ public sealed class SQLiteProviderTests : IDisposable
 
         var (afterRemoval, _) = await CreateProviderAsync();
         (await afterRemoval.LoadTvShowsAsync(Token)).Select(x => x.Name).Should().Equal("Alpha", "Mike");
+    }
+
+    [Fact]
+    public async Task ShowsAreSavedAndRemovedWithoutAnyoneListening()
+    {
+        var (provider, _) = await CreateProviderAsync();
+        var show = CreateShow(1, "Alpha", 0);
+
+        await provider.SaveShowAsync(show, Token);
+        show.Locked = true;
+        await provider.SaveShowAsync(show, Token);
+        (await provider.LoadTvShowsAsync(Token)).Should().ContainSingle().Which.Locked.Should().BeTrue();
+
+        await provider.RemoveShowAsync(show, Token);
+        (await provider.LoadTvShowsAsync(Token)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ASettingThatIsNotThereYetIsAdded()
+    {
+        await CreateProviderAsync();
+        var context = new TvSorterDbContext();
+        contexts.Add(context);
+        var repository = new SettingsRepository(context);
+
+        // Nobody listens to this repository.
+        await repository.SaveSettingsAsync(
+            new Setting { SettingName = "Another", SettingValue = JsonSerializer.Serialize(new MissingEpisodeSettings { HidePart2 = true }) },
+            Token);
+
+        var (_, reader) = await CreateProviderAsync();
+        (await reader.LoadSettingsAsync<MissingEpisodeSettings>("Another", Token)).HidePart2.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TheDesignTimeFactoryCreatesAContextOnTheDataDirectory()
+    {
+        using var context = new TvSorterDbContextFactory().CreateDbContext([]);
+
+        context.Database.GetConnectionString().Should().Contain(AppPaths.DatabaseFile);
     }
 
     [Fact]
