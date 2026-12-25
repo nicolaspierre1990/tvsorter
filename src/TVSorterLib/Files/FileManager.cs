@@ -157,23 +157,23 @@ public class FileManager(
     }
 
     /// <summary>
-    ///     Deletes the subdirectories of the file if they are empty.
+    ///     Deletes the directory that a file was moved out of, if that left it empty. The source
+    ///     directory itself is never deleted.
     /// </summary>
-    /// <param name="file">
-    ///     The file to check.
+    /// <param name="directory">
+    ///     The directory the file was in.
     /// </param>
-    private void DeleteEmptySubdirectories(FileResult file)
+    private void DeleteIfEmpty(IDirectoryInfo directory)
     {
-        // If no files exist in the directory
-        if (file.InputFile.Directory != null &&
-            file.InputFile.Directory.GetFiles().Length == 0 &&
-            file.InputFile.Directory.GetDirectories().Length == 0)
+        if (directory != null &&
+            directory.GetFiles().Length == 0 &&
+            directory.GetDirectories().Length == 0)
         {
-            if (!file.InputFile.Directory.FullName.TrimEnd(Path.DirectorySeparatorChar)
+            if (!directory.FullName.TrimEnd(Path.DirectorySeparatorChar)
                 .Equals(settings.SourceDirectory.TrimEnd(Path.DirectorySeparatorChar)))
             {
-                file.InputFile.Directory.Delete(true);
-                logger.LogInformation("Delete directory: {Directory}", file.InputFile.DirectoryName.Truncate());
+                directory.Delete(true);
+                logger.LogInformation("Delete directory: {Directory}", directory.FullName.Truncate());
             }
         }
     }
@@ -313,11 +313,13 @@ public class FileManager(
         switch (type)
         {
             case SortType.Move:
+                // Before the move: after it the file is in its destination, and so is its directory.
+                var sourceDirectory = file.InputFile.Directory;
                 file.InputFile.MoveTo(destinationInfo.FullName);
-                logger.LogInformation("Moved {FileName}", file.InputFile.Name.Truncate());
+                logger.LogInformation("Moved {FileName}", originalFileName.Truncate());
                 if (settings.DeleteEmptySubdirectories)
                 {
-                    DeleteEmptySubdirectories(file);
+                    DeleteIfEmpty(sourceDirectory);
                 }
 
                 break;
