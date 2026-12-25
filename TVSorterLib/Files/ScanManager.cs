@@ -243,7 +243,8 @@ public class ScanManager : IScanManager
         refreshingFileCounts = true;
 
         // Search all the destination directories for positive matches.
-        var files = directories.SelectMany(dir => ProcessDirectory(dir, true));
+        // Materialised once: the scan is lazy, enumerating it again would scan the directories again.
+        var files = directories.SelectMany(dir => ProcessDirectory(dir, true)).ToList();
         var matchedFiles = files.Where(x => !x.Incomplete).ToList();
         var unmatchedFiles = files.Where(x => x.Incomplete).ToList();
 
@@ -269,10 +270,16 @@ public class ScanManager : IScanManager
         var shows = tvShowRepository.GetTvShows().ToList();
         var allEpisodes = shows.SelectMany(x => x.Episodes);
 
+        // Count the files per episode once, rather than searching all the matches for every episode.
+        var fileCounts = matchedEpsiodes
+            .Where(x => x != null)
+            .GroupBy(x => x)
+            .ToDictionary(x => x.Key, x => x.Count());
+
         // Update the file count of the episodes.
         foreach (var episode in allEpisodes)
         {
-            episode.FileCount = matchedEpsiodes.Count(x => episode.Equals(x));
+            episode.FileCount = fileCounts.GetValueOrDefault(episode);
         }
 
         Logger.OnLogMessage(this, "Saving file counts...", LogType.Info);
