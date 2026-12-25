@@ -41,6 +41,8 @@ public abstract class ManagerTestBase
         {
             yield return new TvShow
             {
+                // Recently updated, so a scan does not update and save the show for being stale.
+                LastUpdated = DateTime.Now,
                 Name = "Alpha Show",
                 FolderName = "Alpha Folder",
                 TvdbId = 1,
@@ -68,6 +70,8 @@ public abstract class ManagerTestBase
             };
             yield return new TvShow
             {
+                // Recently updated, so a scan does not update and save the show for being stale.
+                LastUpdated = DateTime.Now,
                 Name = "Beta Show",
                 FolderName = "Beta Folder",
                 TvdbId = 2,
