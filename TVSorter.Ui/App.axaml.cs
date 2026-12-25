@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
+using TVSorter.Ui.Services;
 using TVSorter.Ui.ViewModels;
 using TVSorter.Ui.Views;
 
@@ -87,6 +88,9 @@ public partial class App : Application
 
             // Close splash screen
             splashScreen.Close();
+
+            // Not awaited: the check runs while the application is in use, and asks before it updates.
+            _ = GetRequiredService<UpdateService>().CheckForUpdatesAsync();
         }
         catch (Exception ex)
         {

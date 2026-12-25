@@ -1,0 +1,52 @@
+# Installer and updates
+
+TVSorter is installed and updated with [Velopack](https://velopack.io).
+
+## Building the installer
+
+```powershell
+.\build\pack.ps1                  # version from TVSorter.Ui.csproj
+.\build\pack.ps1 -Version 2.1.0   # an explicit version
+.\build\pack.ps1 -Clean           # empty artifacts\releases first, to pack a version again
+```
+
+The script restores the `vpk` tool (pinned in `dotnet-tools.json`), publishes the application and
+the command line tool as self-contained win-x64 builds, and packs them into `artifacts\releases`:
+
+| File | What it is |
+| --- | --- |
+| `TVSorter-win-Setup.exe` | The installer. |
+| `TVSorter-win-Portable.zip` | The same files without an installer. |
+| `TVSorter-<version>-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json` | What an installed copy reads to update itself. |
+
+The installer is not code signed, so Windows SmartScreen warns about it on first run.
+
+## What the installer does
+
+- Installs for the current user into `%LocalAppData%\TVSorter`, no administrator rights needed.
+- Adds a Start Menu and a Desktop shortcut, and an entry in Apps & features to uninstall.
+- Includes .NET, the target machine needs nothing installed.
+- Installs `TVSorterCmd.exe` next to the application, in `%LocalAppData%\TVSorter\current`.
+
+## Where the data is
+
+The database, the show images and the logs are in `%LocalAppData%\TVSorter`, in `Data`, `Images`
+and `logs`. They are outside the folder with the program files, so an update keeps them.
+
+A version from before the installer kept its database and images next to the executable. The first
+time a copy starts and finds no database in the data folder, it copies those over. The old files
+are left where they were.
+
+Set the environment variable `TVSORTER_DATA_DIR` to use another folder, for a portable copy or to
+try something without touching the real data.
+
+## Publishing an update
+
+An installed copy checks the GitHub releases of the repository in `updates:repositoryUrl` of
+`appsettings.json` when it starts. If there is a newer version it asks before it downloads it and
+restarts. A copy that was not installed by the installer, such as a debug build, doesn't check.
+
+1. Raise `<Version>` in `TVSorter.Ui.csproj`.
+2. Run `.\build\pack.ps1`. Keep the previous files in `artifacts\releases`, so a delta package is
+   made as well.
+3. Create a GitHub release tagged with the version and attach every file in `artifacts\releases`.

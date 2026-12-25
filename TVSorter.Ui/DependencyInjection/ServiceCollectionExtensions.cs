@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using TVSorter.Ui.Services;
 using TVSorter.Ui.ViewModels;
 
 namespace TVSorter.Ui.DependencyInjection;
@@ -21,6 +22,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<AddShowsDialogViewModel>();
         services.AddSingleton<SelectShowViewModel>();
         services.AddSingleton<ShowDetailDialogViewModel>();
+
+        return services;
+    }
+
+    /// <summary>
+    ///     Adds the services of the application itself.
+    /// </summary>
+    public static IServiceCollection AddAppServices(this IServiceCollection services)
+    {
+        services.AddSingleton<UpdateService>();
 
         return services;
     }

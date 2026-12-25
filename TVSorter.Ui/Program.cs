@@ -12,12 +12,13 @@ using System.Reflection;
 using TheTvdbDotNet;
 using TVSorter.Ui.DependencyInjection;
 using TVSorter.Ui.Logging;
+using Velopack;
 
 namespace TVSorter.Ui;
 
 internal class Program
 {
-    private static readonly string LogFolder = Path.Combine(Environment.CurrentDirectory, "logs");
+    private static readonly string LogFolder = AppPaths.LogsDirectory;
 
     private const string LogFileTemplate =
         "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}";
@@ -28,6 +29,10 @@ internal class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // First, before anything else: the installer and the updater start the application with
+        // arguments to finish their work, this handles those and exits.
+        VelopackApp.Build().Run();
+
         // Everything the application and the library log goes through this logger: to the log file,
         // and from Information up to the user interface.
         var logger = new LoggerConfiguration()
@@ -69,7 +74,8 @@ internal class Program
     private static ServiceProvider BuildServices(Serilog.ILogger logger)
     {
         IConfiguration configuration = new ConfigurationBuilder()
-            .SetBasePath(Environment.CurrentDirectory)
+            // The settings file ships with the application, wherever it is started from.
+            .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
             .AddEnvironmentVariables("DOTNET_")
             .Build();
@@ -83,6 +89,7 @@ internal class Program
         services.AddTheTvdbDotNet(apiKey);
         services.AddTvSorterLib();
         services.AddViewModels();
+        services.AddAppServices();
 
         // Validated now, so a service that can't be created fails at startup rather than on first use.
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
