@@ -21,6 +21,7 @@ public class MainWindowViewModel : ViewModelBase
     public ReactiveCommand<RxVoid, RxVoid> ExitCommand { get; set; }
     public ReactiveCommand<RxVoid, RxVoid> AddShowsCommand { get; set; }
     public ReactiveCommand<RxVoid, RxVoid> CheckForUpdatesCommand { get; set; }
+    public ReactiveCommand<RxVoid, RxVoid> OpenAboutCommand { get; set; }
 
     public string Title
     {
@@ -67,6 +68,7 @@ public class MainWindowViewModel : ViewModelBase
         ExitCommand = ReactiveCommand.Create(() => Environment.Exit(0));
         AddShowsCommand = ReactiveCommand.CreateFromTask(OpenAddShowsDialogAsync);
         CheckForUpdatesCommand = ReactiveCommand.CreateFromTask(CheckForUpdatesAsync);
+        OpenAboutCommand = ReactiveCommand.CreateFromTask(OpenAboutDialogAsync);
         Title = $"TVSorter {App.CurrentVersion}";
     }
 
@@ -102,6 +104,15 @@ public class MainWindowViewModel : ViewModelBase
         finally
         {
             SetIsBusy(false);
+        }
+    }
+
+    private async Task OpenAboutDialogAsync()
+    {
+        var task = App.ShowDialog(new AboutDialogViewModel(), AboutDialogViewModel.DialogTitle);
+        if (task != null)
+        {
+            await task;
         }
     }
 

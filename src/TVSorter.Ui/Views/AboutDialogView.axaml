@@ -1,0 +1,66 @@
+<Window xmlns="https://github.com/avaloniaui"
+		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+		xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+		xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+		xmlns:vm="using:TVSorter.Ui.ViewModels"
+		mc:Ignorable="d" d:DesignWidth="460" d:DesignHeight="420"
+		Width="460" SizeToContent="Height"
+		WindowStartupLocation="CenterOwner"
+		CanResize="False"
+		ShowInTaskbar="False"
+		Background="White"
+		Icon="/Assets/tvsorter.ico"
+		x:Class="TVSorter.Ui.Views.AboutDialogView"
+		x:DataType="vm:AboutDialogViewModel">
+	<Window.Styles>
+		<Style Selector="TextBlock">
+			<Setter Property="Foreground" Value="#333333" />
+			<Setter Property="FontSize" Value="13" />
+			<Setter Property="TextWrapping" Value="Wrap" />
+		</Style>
+		<Style Selector="TextBlock.secondary">
+			<Setter Property="Foreground" Value="#666666" />
+			<Setter Property="FontSize" Value="12" />
+		</Style>
+		<Style Selector="HyperlinkButton">
+			<Setter Property="Padding" Value="0" />
+			<Setter Property="FontSize" Value="13" />
+		</Style>
+	</Window.Styles>
+
+	<StackPanel Margin="24,20,24,16" Spacing="12">
+		<Image Source="avares://TVSorter.Ui/Assets/logo-color.png"
+			   Height="72" Stretch="Uniform" HorizontalAlignment="Center" />
+
+		<TextBlock Text="{Binding Version}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+
+		<TextBlock Text="{Binding Description}" TextAlignment="Center" />
+
+		<Border Height="1" Background="#E0E0E0" />
+
+		<TextBlock Text="{Binding Credits}" />
+
+		<StackPanel Spacing="4">
+			<HyperlinkButton Content="TVSorter on GitHub" NavigateUri="{Binding RepositoryUrl}" />
+			<HyperlinkButton Content="The original repository" NavigateUri="{Binding OriginalRepositoryUrl}" />
+			<HyperlinkButton Content="Show and episode data by TheTVDB" NavigateUri="{Binding TvdbUrl}" />
+		</StackPanel>
+
+		<Border Height="1" Background="#E0E0E0" />
+
+		<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="12">
+			<TextBlock Grid.Row="0" Grid.Column="0" Classes="secondary" Text="Data folder" />
+			<SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DataDirectory}"
+								 FontSize="12" Foreground="#666666" TextWrapping="Wrap" />
+			<TextBlock Grid.Row="1" Grid.Column="0" Classes="secondary" Text="Runtime" />
+			<TextBlock Grid.Row="1" Grid.Column="1" Classes="secondary" Text="{Binding Runtime}" />
+		</Grid>
+
+		<Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+			<TextBlock Grid.Column="0" Classes="secondary" Text="{Binding Copyright}" VerticalAlignment="Center" />
+			<!-- Enter and Escape both close the dialog. -->
+			<Button x:Name="CloseButton" Grid.Column="1" Content="Close" MinWidth="80" HorizontalContentAlignment="Center"
+					IsDefault="True" IsCancel="True" Command="{Binding CloseCommand}" />
+		</Grid>
+	</StackPanel>
+</Window>
