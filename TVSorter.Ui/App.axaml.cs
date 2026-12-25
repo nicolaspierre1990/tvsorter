@@ -107,6 +107,23 @@ public partial class App : Application
         return null;
     }
 
+    /// <summary>
+    ///     Asks the user to confirm an action.
+    /// </summary>
+    /// <returns>True if the action was confirmed, false if the dialog was cancelled or closed.</returns>
+    public static async Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK")
+    {
+        var viewModel = new ConfirmDialogViewModel(message, confirmText);
+        var task = ShowDialog(viewModel, title);
+        if (task == null)
+        {
+            return false;
+        }
+
+        await task;
+        return viewModel.Confirmed;
+    }
+
     public static Task CloseDialog(object data, bool result = true)
     {
         if (Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } mainWindow })

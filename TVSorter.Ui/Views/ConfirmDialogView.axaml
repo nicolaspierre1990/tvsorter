@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+		xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+		xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+		xmlns:vm="using:TVSorter.Ui.ViewModels"
+		mc:Ignorable="d" d:DesignWidth="440" d:DesignHeight="160"
+		Width="440" SizeToContent="Height" MinHeight="130"
+		WindowStartupLocation="CenterOwner"
+		CanResize="False"
+		x:Class="TVSorter.Ui.Views.ConfirmDialogView"
+		x:DataType="vm:ConfirmDialogViewModel">
+	<Grid RowDefinitions="*,Auto" Margin="16">
+		<TextBlock Grid.Row="0" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,0,0,16" />
+		<StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+			<Button Content="{Binding ConfirmText}" MinWidth="80" HorizontalContentAlignment="Center"
+					Command="{Binding ConfirmCommand}" />
+			<!-- Cancel has the focus and takes Escape, so a stray key press doesn't confirm. -->
+			<Button x:Name="CancelButton" Content="Cancel" MinWidth="80" HorizontalContentAlignment="Center"
+					IsCancel="True" Command="{Binding CancelCommand}" />
+		</StackPanel>
+	</Grid>
+</Window>

@@ -344,10 +344,17 @@ public class ShowsViewModel : ViewModelBase
         if (SelectedShow == null || SelectedShow.Locked)
             return;
 
+        var confirmed = await App.ConfirmAsync(
+            "Delete Show",
+            $"Remove {SelectedShow.Name} and its episode data from TVSorter?\n\nThe show's files on disk are not touched.",
+            "Delete");
+        if (!confirmed || SelectedShow == null)
+            return;
+
         SetIsBusy(true);
         try
         {
-            _logger.LogInformation("Updating show from TVDB: {ShowName} (ID: {TvdbId})",
+            _logger.LogInformation("Deleting show: {ShowName} (ID: {TvdbId})",
                 SelectedShow.Name, SelectedShow.TvdbId);
 
             _showRepository.Delete(SelectedShow);
