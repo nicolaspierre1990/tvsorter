@@ -24,7 +24,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="..\TheTvdbDotNet\TheTvdbDotNet.csproj" />
+	  <ProjectReference Include="..\..\src\TheTvdbDotNet\TheTvdbDotNet.csproj" />
 	</ItemGroup>
 
 </Project>

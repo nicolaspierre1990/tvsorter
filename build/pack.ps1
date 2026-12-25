@@ -45,8 +45,8 @@ $packId = 'TVSorterApp'
 # The projects build into the shared bin folder. A release build for the installer must not
 # end up there, between the files of the debug build.
 $buildDir = (Join-Path $artifacts 'build') + '\'
-$uiProject = Join-Path $root 'TVSorter.Ui\TVSorter.Ui.csproj'
-$cmdProject = Join-Path $root 'TVSorterCmd\TVSorterCmd.csproj'
+$uiProject = Join-Path $root 'src\TVSorter.Ui\TVSorter.Ui.csproj'
+$cmdProject = Join-Path $root 'src\TVSorterCmd\TVSorterCmd.csproj'
 
 function Invoke-Checked {
     param([string]$What, [scriptblock]$Command)
@@ -97,7 +97,7 @@ try {
             --mainExe TVSorter.Ui.exe `
             --runtime win-x64 `
             --packTitle TVSorter `
-            --icon (Join-Path $root 'TVSorter.Ui\Assets\tvsorter.ico') `
+            --icon (Join-Path $root 'src\TVSorter.Ui\Assets\tvsorter.ico') `
             --outputDir $releaseDir
     }
 }

@@ -6,7 +6,7 @@
 		<AssemblyTitle>TVSorterTest</AssemblyTitle>
 		<Product>TVSorterTest</Product>
 		<Copyright>Copyright ©  2024</Copyright>
-		<OutputPath>..\bin\</OutputPath>
+		<OutputPath>..\..\bin\</OutputPath>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 	</PropertyGroup>
@@ -35,6 +35,6 @@
 		</PackageReference>
 	</ItemGroup>
 	<ItemGroup>
-		<ProjectReference Include="..\TVSorterLib\TVSorterLib.csproj" />
+		<ProjectReference Include="..\..\src\TVSorterLib\TVSorterLib.csproj" />
 	</ItemGroup>
-</Project>
+</Project>

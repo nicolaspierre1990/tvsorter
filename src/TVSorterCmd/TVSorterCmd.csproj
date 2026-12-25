@@ -11,7 +11,7 @@
 		<Version>2.0.0-beta</Version>
 		<ApplicationIcon>logo.ico</ApplicationIcon>
 		<!-- The same output folder as the other projects: the database and the settings are next to the executable. -->
-		<OutputPath>..\bin\</OutputPath>
+		<OutputPath>..\..\bin\</OutputPath>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 	</PropertyGroup>

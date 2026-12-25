@@ -6,7 +6,7 @@
 		<Product>TVSorterLib</Product>
 		<Copyright>Copyright © 2024</Copyright>
 		<Version>1.6.0</Version>
-		<OutputPath>..\bin\</OutputPath>
+		<OutputPath>..\..\bin\</OutputPath>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 	</PropertyGroup>
@@ -32,4 +32,4 @@
 	<ItemGroup>
 	  <ProjectReference Include="..\TheTvdbDotNet\TheTvdbDotNet.csproj" />
 	</ItemGroup>
-</Project>
+</Project>

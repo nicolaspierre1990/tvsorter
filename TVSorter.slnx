@@ -4,13 +4,13 @@
     <File Path="nuget.config" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="TheTvdbDotNet/TheTvdbDotNet.csproj" />
-    <Project Path="TVSorter.Ui/TVSorter.Ui.csproj" Id="4a2fbdc9-b886-44ed-93ff-200d8321e5ce" />
-    <Project Path="TVSorterCmd/TVSorterCmd.csproj" />
-    <Project Path="TVSorterLib/TVSorterLib.csproj" />
+    <Project Path="src/TheTvdbDotNet/TheTvdbDotNet.csproj" />
+    <Project Path="src/TVSorter.Ui/TVSorter.Ui.csproj" Id="4a2fbdc9-b886-44ed-93ff-200d8321e5ce" />
+    <Project Path="src/TVSorterCmd/TVSorterCmd.csproj" />
+    <Project Path="src/TVSorterLib/TVSorterLib.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="TheTvDbDotNet.Tests/TheTvDbDotNet.Tests.csproj" Id="a3058851-be8a-488d-843d-7c0ea87d808f" />
-    <Project Path="TVSorter.Test/TVSorter.Test.csproj" />
+    <Project Path="tests/TheTvDbDotNet.Tests/TheTvDbDotNet.Tests.csproj" Id="a3058851-be8a-488d-843d-7c0ea87d808f" />
+    <Project Path="tests/TVSorter.Test/TVSorter.Test.csproj" />
   </Folder>
 </Solution>
