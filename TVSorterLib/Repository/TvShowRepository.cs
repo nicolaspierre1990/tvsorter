@@ -17,7 +17,7 @@ using TVSorter.Data;
 using TVSorter.Model;
 using TVSorter.Storage;
 
-namespace TVSorter.Repostitory;
+namespace TVSorter.Repository;
 
 /// <summary>
 ///     Manages the collection of TV shows.

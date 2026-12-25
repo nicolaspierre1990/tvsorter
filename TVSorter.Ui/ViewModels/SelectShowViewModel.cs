@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TVSorter.Model;
-using TVSorter.Repostitory;
+using TVSorter.Repository;
 
 namespace TVSorter.Ui.ViewModels;
 

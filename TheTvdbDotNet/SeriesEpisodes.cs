@@ -7,7 +7,7 @@ public class SeriesEpisodes
     [JsonPropertyName("data")]
     public SeriesEpisodesData Data { get; set; }
 
-    [JsonPropertyName("errrors")]
+    [JsonPropertyName("errors")]
     public JsonErrors Errors { get; set; }
 
     [JsonPropertyName("links")]

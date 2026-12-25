@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TVSorter.Data;
 using TVSorter.Data.TvdbV2;
 using TVSorter.Files;
-using TVSorter.Repostitory;
+using TVSorter.Repository;
 using TVSorter.Storage;
 
 namespace TVSorter;
@@ -34,7 +34,7 @@ public static class ServiceCollectionExtensions
     {
         // Storage. Each service that takes the database context gets its own.
         services.AddTransient<TvSorterDbContext>();
-        services.AddSingleton<IStorageProvider, SQLLiteProvider>();
+        services.AddSingleton<IStorageProvider, SQLiteProvider>();
         services.AddSingleton<ISettingsRepository, SettingsRepository>();
 
         // Data provider.

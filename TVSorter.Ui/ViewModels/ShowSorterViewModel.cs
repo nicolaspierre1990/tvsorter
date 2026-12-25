@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using TVSorter.Files;
 using TVSorter.Model;
-using TVSorter.Repostitory;
+using TVSorter.Repository;
 using TVSorter.Ui.Models;
 using TVSorter.Ui.Services;
 
@@ -119,7 +119,7 @@ public class ShowSorterViewModel : ViewModelBase
 
             await _fileSearch.SearchAsync(string.Empty, cts.Token);
             // Off the UI thread, it checks whether each destination file exists.
-            var items = await Task.Run(() => FomatFileResults(_fileSearch.Results).ToList(), cts.Token);
+            var items = await Task.Run(() => FormatFileResults(_fileSearch.Results).ToList(), cts.Token);
             FileResults = new ObservableCollection<FileResultItem>(items);
         }
         catch (Exception ex)
@@ -309,7 +309,7 @@ public class ShowSorterViewModel : ViewModelBase
     }
 
 
-    private IEnumerable<FileResultItem> FomatFileResults(List<FileResult> fileResults)
+    private IEnumerable<FileResultItem> FormatFileResults(List<FileResult> fileResults)
     {
         foreach (var result in fileResults)
         {

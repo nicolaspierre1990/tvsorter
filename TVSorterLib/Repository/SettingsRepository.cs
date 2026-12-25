@@ -14,7 +14,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TVSorter.Data;
 
-namespace TVSorter.Repostitory;
+namespace TVSorter.Repository;
 
 public class SettingsRepository(TvSorterDbContext tvSorterDbContext) : ISettingsRepository
 {

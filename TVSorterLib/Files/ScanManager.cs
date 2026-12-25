@@ -17,7 +17,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TVSorter.Data;
 using TVSorter.Model;
-using TVSorter.Repostitory;
+using TVSorter.Repository;
 using TVSorter.Storage;
 using TVSorter.Wrappers;
 
@@ -173,7 +173,7 @@ public class ScanManager : IScanManager
                 select dir.Name);
         }
 
-        // Sort the directories so the show's are added alphabetically.
+        // Sort the directories so the shows are added alphabetically.
         showDirs.Sort();
 
         var searchResults = new Dictionary<string, List<TvShow>>();
@@ -289,14 +289,14 @@ public class ScanManager : IScanManager
         logger.LogInformation("Updating file counts...");
 
         // Get all of the matched episodes.
-        var matchedEpsiodes = matchedFiles.SelectMany(x => x.Episodes).ToList();
+        var matchedEpisodes = matchedFiles.SelectMany(x => x.Episodes).ToList();
 
         // Get all of the shows and episodes.
         var shows = tvShowRepository.GetTvShows().ToList();
         var allEpisodes = shows.SelectMany(x => x.Episodes);
 
         // Count the files per episode once, rather than searching all the matches for every episode.
-        var fileCounts = matchedEpsiodes
+        var fileCounts = matchedEpisodes
             .Where(x => x != null)
             .GroupBy(x => x)
             .ToDictionary(x => x.Key, x => x.Count());

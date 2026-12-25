@@ -10,7 +10,7 @@ using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using TVSorter.Model;
-using TVSorter.Repostitory;
+using TVSorter.Repository;
 
 namespace TVSorter.Ui.ViewModels;
 

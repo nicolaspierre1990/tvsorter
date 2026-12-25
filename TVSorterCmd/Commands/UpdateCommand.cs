@@ -2,7 +2,7 @@ using Spectre.Console;
 using Spectre.Console.Cli;
 using System.ComponentModel;
 using TVSorter.Cmd.Infrastructure;
-using TVSorter.Repostitory;
+using TVSorter.Repository;
 
 namespace TVSorter.Cmd.Commands;
 

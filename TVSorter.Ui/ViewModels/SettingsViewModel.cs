@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TVSorter.Model;
-using TVSorter.Repostitory;
+using TVSorter.Repository;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia;
 using Avalonia.Platform.Storage;

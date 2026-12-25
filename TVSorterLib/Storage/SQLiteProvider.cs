@@ -11,7 +11,7 @@ using TVSorter.Model;
 
 namespace TVSorter.Storage;
 
-public class SQLLiteProvider : IStorageProvider
+public class SQLiteProvider : IStorageProvider
 {
     /// <summary>
     /// The database context
@@ -40,9 +40,9 @@ public class SQLLiteProvider : IStorageProvider
     public event EventHandler<TvShowEventArgs> TvShowChanged;
     public event EventHandler<TvShowEventArgs> TvShowRemoved;
 
-    private readonly ILogger<SQLLiteProvider> logger;
+    private readonly ILogger<SQLiteProvider> logger;
 
-    public SQLLiteProvider(TvSorterDbContext dbContext, ILogger<SQLLiteProvider> logger)
+    public SQLiteProvider(TvSorterDbContext dbContext, ILogger<SQLiteProvider> logger)
     {
         this.logger = logger;
         this.dbContext = dbContext;

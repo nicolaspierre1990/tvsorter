@@ -17,7 +17,7 @@ using NSubstitute;
 using TVSorter.Data;
 using TVSorter.Files;
 using TVSorter.Model;
-using TVSorter.Repostitory;
+using TVSorter.Repository;
 using TVSorter.Wrappers;
 using Xunit;
 
@@ -131,7 +131,7 @@ public class ScanManagerTests : ManagerTestBase
 
         // There should be one result matching Delta Episode 1.
         results.Should().HaveCount(1, "There should be one result.");
-        results[0].Show.Should().BeEquivalentTo(alpha, "The show shuld be Alpha");
+        results[0].Show.Should().BeEquivalentTo(alpha, "The show should be Alpha");
 
         // Check that the results were called.
         StorageProvider.Received(1).SaveShow(alpha);
@@ -165,7 +165,7 @@ public class ScanManagerTests : ManagerTestBase
 
         // There should be one result matching Delta Episode 1.
         results.Should().HaveCount(1, "There should be one result.");
-        results[0].Show.Should().BeEquivalentTo(delta, "The show shuld be Delta");
+        results[0].Show.Should().BeEquivalentTo(delta, "The show should be Delta");
         results[0].Episode.Should().BeEquivalentTo(episode1, "The episode should be Episode 1");
     }
 
@@ -206,7 +206,7 @@ public class ScanManagerTests : ManagerTestBase
         results.Should().HaveCount(1, "There should be one result.");
         MatchesShow1(results[0]);
         results[0].Episodes.Count.Should().Be(2, "There should be 2 episode in the result.");
-        TestShows.First().Episodes[1].Should().BeEquivalentTo(results[0].Episodes[1], "The second episode should be show's second epsiode.");
+        TestShows.First().Episodes[1].Should().BeEquivalentTo(results[0].Episodes[1], "The second episode should be show's second episode.");
     }
 
     /// <summary>

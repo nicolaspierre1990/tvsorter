@@ -12,7 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TVSorter.Data;
 
-namespace TVSorter.Repostitory;
+namespace TVSorter.Repository;
 
 /// <summary>
 ///    The interface for the settings repository.
