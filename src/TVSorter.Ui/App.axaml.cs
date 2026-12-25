@@ -150,6 +150,18 @@ public partial class App : Application
         return viewModel.Confirmed;
     }
 
+    /// <summary>
+    ///     Shows a message with a single button to close it.
+    /// </summary>
+    public static async Task ShowMessageAsync(string title, string message)
+    {
+        var task = ShowDialog(new ConfirmDialogViewModel(message, "OK", false), title);
+        if (task != null)
+        {
+            await task;
+        }
+    }
+
     public static Task CloseDialog(object data, bool result = true)
     {
         if (Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } mainWindow })

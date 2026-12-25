@@ -12,11 +12,12 @@
 	<Grid RowDefinitions="*,Auto" Margin="16">
 		<TextBlock Grid.Row="0" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,0,0,16" />
 		<StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-			<Button Content="{Binding ConfirmText}" MinWidth="80" HorizontalContentAlignment="Center"
-					Command="{Binding ConfirmCommand}" />
+			<!-- Without a Cancel button the dialog is a message, and Escape closes it too. -->
+			<Button x:Name="ConfirmButton" Content="{Binding ConfirmText}" MinWidth="80" HorizontalContentAlignment="Center"
+					IsCancel="{Binding !ShowCancel}" Command="{Binding ConfirmCommand}" />
 			<!-- Cancel has the focus and takes Escape, so a stray key press doesn't confirm. -->
 			<Button x:Name="CancelButton" Content="Cancel" MinWidth="80" HorizontalContentAlignment="Center"
-					IsCancel="True" Command="{Binding CancelCommand}" />
+					IsCancel="True" IsVisible="{Binding ShowCancel}" Command="{Binding CancelCommand}" />
 		</StackPanel>
 	</Grid>
 </Window>

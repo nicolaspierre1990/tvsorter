@@ -62,6 +62,9 @@ An installed copy checks the GitHub releases of the repository in `updates:repos
 `appsettings.json` when it starts. If there is a newer version it asks before it downloads it and
 restarts. A copy that was not installed by the installer, such as a debug build, doesn't check.
 
+Help, Check for Updates does the same check on request, and also says when there is no update or
+why the check failed.
+
 Push a tag such as `2.1.0`. The release job of the CI workflow (`.github/workflows/ci.yml`) waits for the tests,
 runs `build\pack.ps1` for version 2.1.0 and creates a draft GitHub release with the files attached.
 Publish the draft to make it the update. The workflow builds full packages only, no delta against

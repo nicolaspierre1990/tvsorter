@@ -4,6 +4,7 @@ using ReactiveUI.Primitives;
 using System;
 using TVSorter.Ui.Logging;
 using TVSorter.Ui.Models;
+using TVSorter.Ui.Services;
 using System.Threading.Tasks;
 
 namespace TVSorter.Ui.ViewModels;
@@ -19,6 +20,7 @@ public class MainWindowViewModel : ViewModelBase
     private bool _lastMessageIsError;
     public ReactiveCommand<RxVoid, RxVoid> ExitCommand { get; set; }
     public ReactiveCommand<RxVoid, RxVoid> AddShowsCommand { get; set; }
+    public ReactiveCommand<RxVoid, RxVoid> CheckForUpdatesCommand { get; set; }
 
     public string Title
     {
@@ -64,6 +66,7 @@ public class MainWindowViewModel : ViewModelBase
 
         ExitCommand = ReactiveCommand.Create(() => Environment.Exit(0));
         AddShowsCommand = ReactiveCommand.CreateFromTask(OpenAddShowsDialogAsync);
+        CheckForUpdatesCommand = ReactiveCommand.CreateFromTask(CheckForUpdatesAsync);
         Title = $"TVSorter {App.CurrentVersion}";
     }
 
@@ -79,6 +82,27 @@ public class MainWindowViewModel : ViewModelBase
         LastMessage = $"{entry.Time:HH:mm:ss}: {entry.Message}";
         LastMessageIsWarning = entry.IsWarning;
         LastMessageIsError = entry.IsError;
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        // Null in the visual designer.
+        var updateService = App.GetService<UpdateService>();
+        if (updateService == null)
+        {
+            return;
+        }
+
+        // Shows in the status bar, the main window has no busy overlay.
+        SetIsBusy(true, "Checking for updates");
+        try
+        {
+            await updateService.CheckForUpdatesAsync(true);
+        }
+        finally
+        {
+            SetIsBusy(false);
+        }
     }
 
     private async Task OpenAddShowsDialogAsync()
