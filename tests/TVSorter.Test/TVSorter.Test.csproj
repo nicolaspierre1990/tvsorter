@@ -25,6 +25,7 @@
 		<PackageReference Include="System.Diagnostics.EventLog" />
 
 		<PackageReference Include="xunit.v3" />
+		<PackageReference Include="coverlet.MTP" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\TVSorterLib\TVSorterLib.csproj" />
