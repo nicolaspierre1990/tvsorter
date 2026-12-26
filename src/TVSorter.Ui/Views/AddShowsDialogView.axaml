@@ -3,47 +3,56 @@
 		xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 		xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 		xmlns:asyncImageLoader="clr-namespace:AsyncImageLoader;assembly=AsyncImageLoader.Avalonia"
-		mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+		mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+		Width="800" Height="600" MinWidth="560" MinHeight="360"
+		WindowStartupLocation="CenterOwner"
 		x:Class="TVSorter.Ui.Views.AddShowsDialogView">
-	<Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="Auto,*,Auto" Margin="24">
+	<Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="Auto,*,Auto" Margin="16">
 		<!-- Show Name -->
 		<TextBlock Grid.Row="0" Grid.Column="0" Text="Show Name:" VerticalAlignment="Center" Margin="0,0,8,8"
 				   IsVisible="{Binding IsSearchVisible}"/>
-		<TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,0,8"
+		<TextBox x:Name="SearchBox" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8"
 				 Watermark="Enter show name" ToolTip.Tip="The name of the show to search for on TheTVDB.com."
 				 Text="{Binding ShowName, Mode=TwoWay}"
 				 IsVisible="{Binding IsSearchVisible}">
-			<Interaction.Behaviors>
-				<KeyDownTrigger Key="Enter">
-					<InvokeCommandAction Command="{Binding SearchCommand}" />
-				</KeyDownTrigger>
-			</Interaction.Behaviors>
+			<TextBox.KeyBindings>
+				<KeyBinding Gesture="Enter" Command="{Binding SearchCommand}"/>
+			</TextBox.KeyBindings>
 		</TextBox>
 		<Button Grid.Row="0" Grid.Column="2" Content="Search" ToolTip.Tip="Searches TheTVDB.com for the show." Margin="8,0,0,8"
 				Command="{Binding SearchCommand}" IsVisible="{Binding IsSearchVisible}" />
 
 		<!-- Results -->
-		<ListBox Grid.Row="1" Grid.ColumnSpan="3" Margin="0,0,0,8"
-				 ItemsSource="{Binding SearchResults}"
-				 SelectedItem="{Binding SelectedShow, Mode=TwoWay}">
-			<ListBox.ItemTemplate>
-				<DataTemplate>
-					<StackPanel Orientation="Horizontal" Spacing="8" Margin="4">
-						<asyncImageLoader:AdvancedImage Source="{Binding Banner}" Stretch="UniformToFill" />
-						<StackPanel Orientation="Vertical" Spacing="4">
-							<TextBlock VerticalAlignment="Center" Text="{Binding Name}" FontSize="16"/>
-							<TextBlock VerticalAlignment="Center" Text="{Binding Overview}" FontSize="16" Margin="8,0,0,0"/>
-						</StackPanel>
-					</StackPanel>
-				</DataTemplate>
-			</ListBox.ItemTemplate>
-		</ListBox>
+		<Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+			<ListBox ItemsSource="{Binding SearchResults}"
+					 SelectedItem="{Binding SelectedShow, Mode=TwoWay}"
+					 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+				<ListBox.ItemTemplate>
+					<DataTemplate>
+						<!-- The height is fixed on purpose: the list is virtualized, and rows that change size when
+							 their image arrives make it lose its scroll position. -->
+						<Grid Height="84" ColumnDefinitions="240,16,*">
+							<Border Grid.Column="0" Background="#F2F2F2" CornerRadius="4" ClipToBounds="True">
+								<asyncImageLoader:AdvancedImage Source="{Binding Banner}" Stretch="Uniform"/>
+							</Border>
+							<StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">
+								<TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+								<TextBlock Text="{Binding Overview}" FontSize="12" Foreground="#666666"
+										   TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"/>
+							</StackPanel>
+						</Grid>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+			</ListBox>
+		</Border>
 
 		<!-- Buttons -->
-		<StackPanel Grid.Row="3" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-			<Button Content="{Binding ConfirmButtonText}" Width="80" IsDefault="True"
+		<StackPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+			<!-- Not the default button while typing a search, or Enter could add the selected show. -->
+			<Button Content="{Binding ConfirmButtonText}" Width="80" HorizontalContentAlignment="Center"
+					IsDefault="{Binding !#SearchBox.IsFocused}"
 					Command="{Binding AddCommand}" />
-			<Button Content="Cancel" Width="80" IsCancel="True"
+			<Button Content="Cancel" Width="80" HorizontalContentAlignment="Center" IsCancel="True"
 					Command="{Binding CancelCommand}" />
 		</StackPanel>
 	</Grid>
