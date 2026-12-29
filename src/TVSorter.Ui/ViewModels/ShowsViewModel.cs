@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using TVSorter.Model;
 using TVSorter.Repository;
+using TVSorter.Ui.Services;
 
 namespace TVSorter.Ui.ViewModels;
 
@@ -22,30 +24,44 @@ public class ShowsViewModel : ViewModelBase
     private ObservableCollection<TvShow> _allShows = [];
     private TvShow? _selectedShow;
     private Bitmap? _selectedShowImage;
+    private bool _isPosterLoading;
+    private bool _isPosterMissing;
     private string? _filterText;
     private string? _selectedAlternateName;
     private readonly ISettingsRepository _settingsRepository;
+    private readonly PosterService _posterService;
+    private CancellationTokenSource? _posterCancellation;
     private Settings _sorterSettings = new Settings();
 
-    public ShowsViewModel(ILogger<ShowsViewModel> logger, ITvShowRepository tvShowRepository, ISettingsRepository settingsRepository)
+    public ShowsViewModel(ILogger<ShowsViewModel> logger, ITvShowRepository tvShowRepository, ISettingsRepository settingsRepository, PosterService posterService)
     {
         _logger = logger;
         _showRepository = tvShowRepository;
         _settingsRepository = settingsRepository;
-        _settingsRepository.SettingsUpdated += async (s, e) => _sorterSettings = JsonSerializer.Deserialize<Settings>(e.Settings.SettingValue) ?? throw new InvalidOperationException("Failed to deserialize settings.");
+        _posterService = posterService;
+        _settingsRepository.SettingsUpdated += OnSettingsUpdated;
+
+        // Follows the lock of the selected show too, which can change while it is selected.
+        var canChange = this.WhenAnyValue(x => x.SelectedShow, x => x.SelectedShow!.Locked,
+            (TvShow? show, bool locked) => show != null && !locked);
 
         AddShowCommand = ReactiveCommand.Create(ExecuteAddShowAsync);
         UpdateAllCommand = ReactiveCommand.CreateFromTask(ExecuteUpdateAllAsync);
         SaveShowCommand = ReactiveCommand.CreateFromTask(ExecuteSaveShowAsync, 
             this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null));
-        UpdateShowCommand = ReactiveCommand.CreateFromTask(ExecuteUpdateShowAsync,
-            this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null && !show.Locked));
-        DeleteCommand = ReactiveCommand.CreateFromTask(ExecuteDeleteShowAsync,
-            this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null && !show.Locked));
+        UpdateShowCommand = ReactiveCommand.CreateFromTask(ExecuteUpdateShowAsync, canChange);
+        DeleteCommand = ReactiveCommand.CreateFromTask(ExecuteDeleteShowAsync, canChange);
         ImportShowsCommand = ReactiveCommand.CreateFromTask(ExecuteImportShowsAsync);
         CustomFormatBuilderCommand = ReactiveCommand.CreateFromTask(OpenCustomFormatBuilderAsync,
             this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null));
         ToggleLockCommand = ReactiveCommand.Create(ToggleLock,
+            this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null));
+        AddAlternateNameCommand = ReactiveCommand.CreateFromTask(AddAlternateNameAsync, canChange);
+        RemoveAlternateNameCommand = ReactiveCommand.Create(RemoveAlternateName,
+            this.WhenAnyValue(x => x.SelectedAlternateName, x => x.SelectedShow, x => x.SelectedShow!.Locked,
+                (string? name, TvShow? show, bool locked) => name != null && show != null && !locked));
+        ResetLastUpdatedCommand = ReactiveCommand.CreateFromTask(ResetLastUpdatedAsync, canChange);
+        RevertShowCommand = ReactiveCommand.CreateFromTask(RevertShowAsync,
             this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null));
         ViewShowDetailsCommand = ReactiveCommand.CreateFromTask(ShowDetailDialogAsync,
             this.WhenAnyValue(x => x.SelectedShow, (TvShow? show) => show != null));
@@ -70,6 +86,16 @@ public class ShowsViewModel : ViewModelBase
     public ICommand CustomFormatBuilderCommand { get; }
 
     public ICommand ViewShowDetailsCommand { get; }
+    public ICommand AddAlternateNameCommand { get; }
+    public ICommand RemoveAlternateNameCommand { get; }
+    public ICommand ResetLastUpdatedCommand { get; }
+    public ICommand RevertShowCommand { get; }
+
+    /// <summary>
+    ///     Gets the destination directories to choose from: those of the settings, and the one of
+    ///     the selected show if the settings no longer have it.
+    /// </summary>
+    public ObservableCollection<string> CustomDestinations { get; } = [];
 
     public TvShow? SelectedShow
     {
@@ -77,7 +103,28 @@ public class ShowsViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _selectedShow, value);
-            LoadSelectedShowImage();
+            SelectedAlternateName = null;
+            RefreshCustomDestinations();
+            _ = LoadSelectedShowImageAsync();
+        }
+    }
+
+    /// <summary>
+    ///     Gets or sets the custom destination directory of the selected show.
+    /// </summary>
+    public string? SelectedCustomDestination
+    {
+        get => string.IsNullOrEmpty(SelectedShow?.CustomDestinationDir) ? null : SelectedShow.CustomDestinationDir;
+        set
+        {
+            // The dropdown clears its selection when its list changes, that must not reach the show.
+            if (SelectedShow == null || string.IsNullOrEmpty(value))
+            {
+                return;
+            }
+
+            SelectedShow.CustomDestinationDir = value;
+            this.RaisePropertyChanged();
         }
     }
 
@@ -85,6 +132,24 @@ public class ShowsViewModel : ViewModelBase
     {
         get => _selectedShowImage;
         private set => this.RaiseAndSetIfChanged(ref _selectedShowImage, value);
+    }
+
+    /// <summary>
+    ///     Gets a value indicating whether the poster of the selected show is being looked up or downloaded.
+    /// </summary>
+    public bool IsPosterLoading
+    {
+        get => _isPosterLoading;
+        private set => this.RaiseAndSetIfChanged(ref _isPosterLoading, value);
+    }
+
+    /// <summary>
+    ///     Gets a value indicating whether the selected show turned out to have no poster to show.
+    /// </summary>
+    public bool IsPosterMissing
+    {
+        get => _isPosterMissing;
+        private set => this.RaiseAndSetIfChanged(ref _isPosterMissing, value);
     }
 
     public string? FilterText
@@ -129,52 +194,42 @@ public class ShowsViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _shows, value);
     }
 
-    private void LoadSelectedShowImage()
+    private async Task LoadSelectedShowImageAsync()
     {
-        if (SelectedShow == null)
+        // Going through the list doesn't wait for the posters of the shows that were passed.
+        _posterCancellation?.Cancel();
+        var cancellation = _posterCancellation = new CancellationTokenSource();
+
+        SelectedShowImage = null;
+        IsPosterMissing = false;
+        var show = SelectedShow;
+        IsPosterLoading = show != null;
+        if (show == null)
         {
-            SelectedShowImage = null;
             return;
         }
 
-        var imagesDir = AppPaths.ImagesDirectory;
-        var imagePath = Path.Combine(imagesDir, $"{SelectedShow.TvdbId}.jpg");
-
-        // Diagnostics for the log file, they are below the level that the log view shows.
-        _logger.LogDebug("Full Image Path: {ImagePath}", imagePath);
-        _logger.LogDebug("File Exists: {Exists}", File.Exists(imagePath));
-
-        // List all files in Images directory
-        if (Directory.Exists(imagesDir))
+        var path = await _posterService.GetPosterAsync(show, cancellation.Token);
+        if (cancellation.IsCancellationRequested)
         {
-            var files = Directory.GetFiles(imagesDir, "*.jpg");
-            _logger.LogDebug("Found {Count} images in directory", files.Length);
-            foreach (var file in files)
-            {
-                _logger.LogDebug("  - {FileName}", Path.GetFileName(file));
-            }
-        }
-        else
-        {
-            _logger.LogWarning("Images directory does not exist: {ImagesDir}", imagesDir);
+            // The show that was selected since has its own state.
+            return;
         }
 
-        if (File.Exists(imagePath))
+        if (path != null)
         {
             try
             {
-                SelectedShowImage = new Bitmap(imagePath);
+                SelectedShowImage = new Bitmap(path);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to load image from {ImagePath}", imagePath);
-                SelectedShowImage = null;
+                _logger.LogError(ex, "Failed to load image from {ImagePath}", path);
             }
         }
-        else
-        {
-            SelectedShowImage = null;
-        }
+
+        IsPosterLoading = false;
+        IsPosterMissing = SelectedShowImage == null;
     }
 
     private async Task OpenCustomFormatBuilderAsync()
@@ -192,6 +247,167 @@ public class ShowsViewModel : ViewModelBase
         {
             show.CustomFormat = format;
         }
+    }
+
+    private void OnSettingsUpdated(object? sender, SettingsEventArgs e)
+    {
+        // The settings of the missing episode search are saved through the same repository.
+        if (e.Settings.SettingName != Settings.SETTING_NAME)
+        {
+            return;
+        }
+
+        _sorterSettings = JsonSerializer.Deserialize<Settings>(e.Settings.SettingValue) ?? throw new InvalidOperationException("Failed to deserialize settings.");
+        RefreshCustomDestinations();
+    }
+
+    /// <summary>
+    ///     Brings the destination dropdown up to date. The list is changed in place, and only loses
+    ///     directories once the new one is selected, so the dropdown never drops its selection.
+    /// </summary>
+    private void RefreshCustomDestinations()
+    {
+        var directories = new List<string>(_sorterSettings.DestinationDirectories ?? []);
+        var current = SelectedCustomDestination;
+        if (current != null && !directories.Contains(current))
+        {
+            directories.Add(current);
+        }
+
+        foreach (var directory in directories.Except(CustomDestinations).ToList())
+        {
+            CustomDestinations.Add(directory);
+        }
+
+        this.RaisePropertyChanged(nameof(SelectedCustomDestination));
+
+        foreach (var directory in CustomDestinations.Except(directories).ToList())
+        {
+            CustomDestinations.Remove(directory);
+        }
+    }
+
+    private async Task AddAlternateNameAsync()
+    {
+        var show = SelectedShow;
+        if (show == null)
+        {
+            return;
+        }
+
+        var name = (await App.InputAsync("Add Alternate Name", $"Enter another name for {show.Name}:"))?.Trim();
+        var names = show.AlternateNames ?? [];
+        if (string.IsNullOrEmpty(name) || names.Contains(name, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        // A new list, so the view is notified. As the other show options, it is kept once the show is saved.
+        show.AlternateNames = [.. names, name];
+    }
+
+    private void RemoveAlternateName()
+    {
+        var name = SelectedAlternateName;
+        if (SelectedShow?.AlternateNames == null || name == null)
+        {
+            return;
+        }
+
+        SelectedShow.AlternateNames = SelectedShow.AlternateNames.Where(x => x != name).ToList();
+        SelectedAlternateName = null;
+    }
+
+    private async Task ResetLastUpdatedAsync()
+    {
+        var show = SelectedShow;
+        if (show == null)
+        {
+            return;
+        }
+
+        var previous = show.LastUpdated;
+        try
+        {
+            show.LastUpdated = DateTime.MinValue;
+            await _showRepository.SaveAsync(show);
+            _logger.LogInformation("Reset the last updated time of {ShowName}", show.Name);
+        }
+        catch (Exception ex)
+        {
+            show.LastUpdated = previous;
+            _logger.LogError(ex, "Failed to reset the last updated time of {ShowName}", show.Name);
+        }
+    }
+
+    private async Task RevertShowAsync()
+    {
+        var show = SelectedShow;
+        if (show == null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await _showRepository.RevertAsync(show))
+            {
+                RefreshCustomDestinations();
+                _logger.LogInformation("Reverted the unsaved changes of {ShowName}", show.Name);
+            }
+            else
+            {
+                _logger.LogWarning("{ShowName} can't be reverted, it is not in the database", show.Name);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to revert show: {ShowName}", show.Name);
+        }
+    }
+
+    /// <summary>
+    ///     Gets the show directories in all the destination directories, each name once.
+    /// </summary>
+    private List<string> GetShowDirectories()
+    {
+        var destinations = new[] { _sorterSettings.DefaultDestinationDirectory }
+            .Concat(_sorterSettings.DestinationDirectories ?? [])
+            .Where(x => !string.IsNullOrEmpty(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+
+        var directories = new List<string>();
+        foreach (var destination in destinations)
+        {
+            // One that can't be read, such as a drive that isn't connected, doesn't stop the others.
+            try
+            {
+                directories.AddRange(Directory.GetDirectories(destination));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "Skipping destination directory {Destination}, it can't be read", destination);
+            }
+        }
+
+        return directories.DistinctBy(x => x.GetLastPathSegment(), StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    ///     Saves a show found by the import, unless it is already there under another folder name.
+    /// </summary>
+    private async Task ImportShowAsync(TvShow show, string folderName)
+    {
+        if (_allShows.Any(x => x.TvdbId == show.TvdbId))
+        {
+            _logger.LogInformation("Show already exists in the database: {ShowName}", show.Name);
+            return;
+        }
+
+        show.FolderName = folderName;
+        await _showRepository.SaveAsync(show);
+        _allShows.Add(show);
+        _logger.LogInformation("Successfully imported show: {ShowName} (ID: {TvdbId})", show.Name, show.TvdbId.ToString());
     }
 
     private void ToggleLock()
@@ -274,29 +490,26 @@ public class ShowsViewModel : ViewModelBase
         {
             _logger.LogInformation("Starting import shows operation");
 
-            var shows = Directory.GetDirectories(_sorterSettings.DefaultDestinationDirectory);
+            var shows = await Task.Run(GetShowDirectories);
 
             var imported = 0;
             foreach (var show in shows)
             {
                 var showDirectoryName = PathExtensions.GetLastPathSegment(show);
-                ReportProgress(imported++, shows.Length, showDirectoryName);
-                var result = await _showRepository.SearchShowAsync(showDirectoryName);
+                ReportProgress(imported++, shows.Count, showDirectoryName);
 
-                if(_allShows.Any(x => x.Name.Equals(showDirectoryName, StringComparison.OrdinalIgnoreCase)))
+                if (_allShows.Any(x => showDirectoryName.Equals(x.Name, StringComparison.OrdinalIgnoreCase) ||
+                                       showDirectoryName.Equals(x.FolderName, StringComparison.OrdinalIgnoreCase)))
                 {
                     _logger.LogInformation("Show already exists in the database: {ShowName}", showDirectoryName);
                     continue;
                 }
 
+                var result = await _showRepository.SearchShowAsync(showDirectoryName);
+
                 if (result.Count == 1)
                 {
-                    var matchedShow = result.First();
-                    matchedShow.FolderName = showDirectoryName;
-                    await _showRepository.SaveAsync(matchedShow);
-                    _logger.LogInformation("Successfully imported show: {ShowName} (ID: {TvdbId})", matchedShow.Name, matchedShow.TvdbId.ToString());
-
-                    _allShows.Add(matchedShow);
+                    await ImportShowAsync(result[0], showDirectoryName);
                 }
                 else if (result.Count > 1)
                 {
@@ -312,10 +525,7 @@ public class ShowsViewModel : ViewModelBase
                     var selectedShow = selectionViewModel.SelectedShow;
                     if (selectedShow != null)
                     {
-                        selectedShow.FolderName = showDirectoryName;
-                        await _showRepository.SaveAsync(selectedShow);
-                        _logger.LogInformation("Successfully imported show: {ShowName} (ID: {TvdbId})", selectedShow.Name, selectedShow.TvdbId.ToString());
-                        _allShows.Add(selectedShow);
+                        await ImportShowAsync(selectedShow, showDirectoryName);
                     }
                     else
                     {
@@ -336,6 +546,10 @@ public class ShowsViewModel : ViewModelBase
         }
         finally
         {
+            // Lists what was imported, also when it stopped halfway. The list drops its selection.
+            var selected = SelectedShow;
+            ApplyFilter();
+            SelectedShow = selected;
             SetIsBusy(false);
         }
     }
@@ -462,7 +676,8 @@ public class ShowsViewModel : ViewModelBase
         var shows = await Task.Run(() => _showRepository.GetTvShowsAsync(cancellationToken), cancellationToken);
         _allShows = new ObservableCollection<TvShow>(shows);
         Shows = new ObservableCollection<TvShow>(shows);
-        _sorterSettings = await _settingsRepository.LoadSettingsAsync<Settings>(Settings.SETTING_NAME, cancellationToken);
+        _sorterSettings = await _settingsRepository.LoadSettingsAsync<Settings>(Settings.SETTING_NAME, cancellationToken) ?? Settings.GetDefault();
+        RefreshCustomDestinations();
     }
 
 }

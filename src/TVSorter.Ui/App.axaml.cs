@@ -162,6 +162,26 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    ///     Asks the user for a line of text.
+    /// </summary>
+    /// <returns>The entered text, or null if the dialog was cancelled or closed.</returns>
+    public static async Task<string?> InputAsync(string title, string prompt)
+    {
+        if (Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } mainWindow })
+        {
+            return null;
+        }
+
+        var dialog = new InputDialog
+        {
+            Title = title,
+            DataContext = new InputDialogViewModel { Prompt = prompt }
+        };
+
+        return await dialog.ShowDialog<string?>(mainWindow);
+    }
+
     public static Task CloseDialog(object data, bool result = true)
     {
         if (Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } mainWindow })

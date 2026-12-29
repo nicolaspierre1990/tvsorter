@@ -112,6 +112,25 @@ public class SQLiteProvider : IStorageProvider
     }
 
     /// <inheritdoc />
+    public async Task<bool> RevertShowAsync(TvShow show, CancellationToken cancellationToken = default)
+    {
+        var stored = await dbContext.Entry(show).GetDatabaseValuesAsync(cancellationToken);
+        if (stored == null)
+        {
+            return false;
+        }
+
+        // Through the properties: reloading the entry writes the fields, which raises no
+        // PropertyChanged, so a view would keep showing the dropped changes.
+        foreach (var property in stored.Properties)
+        {
+            property.PropertyInfo?.SetValue(show, stored[property]);
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc />
     public async Task SaveEpisodeAsync(Episode episode, CancellationToken cancellationToken = default)
     {
         if (await dbContext.Episodes.AnyAsync(x => x.TvdbId == episode.TvdbId, cancellationToken))

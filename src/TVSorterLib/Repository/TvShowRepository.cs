@@ -99,6 +99,10 @@ public class TvShowRepository : ITvShowRepository
     public Task DeleteAsync(TvShow show, CancellationToken cancellationToken = default)
         => storageProvider.RemoveShowAsync(show, cancellationToken);
 
+    /// <inheritdoc />
+    public Task<bool> RevertAsync(TvShow show, CancellationToken cancellationToken = default)
+        => storageProvider.RevertShowAsync(show, cancellationToken);
+
     /// <summary>
     ///     Saves the specified show.
     /// </summary>

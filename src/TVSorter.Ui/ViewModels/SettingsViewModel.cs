@@ -336,21 +336,7 @@ public class SettingsViewModel : ViewModelBase
     {
         try
         {
-            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            {
-                var mainWindow = desktop.MainWindow;
-                if (mainWindow != null)
-                {
-                    var dialog = new Views.InputDialog
-                    {
-                        Title = title,
-                        DataContext = new InputDialogViewModel { Prompt = prompt }
-                    };
-
-                    var result = await dialog.ShowDialog<string?>(mainWindow);
-                    return result;
-                }
-            }
+            return await App.InputAsync(title, prompt);
         }
         catch (System.Exception ex)
         {

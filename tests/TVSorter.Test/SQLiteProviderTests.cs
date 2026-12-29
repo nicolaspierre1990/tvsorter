@@ -132,6 +132,32 @@ public sealed class SQLiteProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task RevertingAShowDropsItsUnsavedChangesAndRaisesThem()
+    {
+        var (provider, _) = await CreateProviderAsync();
+        var show = CreateShow(1, "Alpha", 1);
+        show.AlternateNames = ["Stored"];
+        await provider.SaveShowAsync(show, Token);
+
+        show.FolderName = "Changed";
+        show.Locked = true;
+        show.AlternateNames = ["Stored", "Added"];
+
+        var raised = new List<string>();
+        show.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        (await provider.RevertShowAsync(show, Token)).Should().BeTrue();
+
+        show.FolderName.Should().Be("Alpha");
+        show.Locked.Should().BeFalse();
+        show.AlternateNames.Should().Equal("Stored");
+        show.Episodes.Should().HaveCount(1);
+        raised.Should().Contain([nameof(TvShow.FolderName), nameof(TvShow.Locked), nameof(TvShow.AlternateNames)]);
+
+        // A show that isn't stored has nothing to go back to.
+        (await provider.RevertShowAsync(CreateShow(2, "Beta"), Token)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task SettingsAreKeptAcrossProviders()
     {
         var (provider, _) = await CreateProviderAsync();

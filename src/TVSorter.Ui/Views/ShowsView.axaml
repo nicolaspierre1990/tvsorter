@@ -2,6 +2,7 @@
 			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 			 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 			 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+			 xmlns:views="clr-namespace:TVSorter.Ui.Views"
 			 xmlns:controls="clr-namespace:TVSorter.Ui.Controls"
 			 mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
 			 x:Class="TVSorter.Ui.Views.ShowsView">
@@ -34,7 +35,7 @@
 	<Grid ColumnDefinitions="250,4,*" RowDefinitions="Auto, *">
 		<StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="10" Margin="5">
 			<Button Content="Update All" Command="{Binding UpdateAllCommand}" ToolTip.Tip="Updates the episode data for all the unlocked shows." />
-			<Button Content="Import Shows from Destination" Command="{Binding ImportShowsCommand}" ToolTip.Tip="Searches the default destination directory for new shows. This looks up shows by folder name." />
+			<Button Content="Import Shows from Destination" Command="{Binding ImportShowsCommand}" ToolTip.Tip="Searches all the destination directories for new shows. This looks up shows by folder name." />
 			<Button Content="Add Show" Command="{Binding AddShowCommand}" ToolTip.Tip="Adds a new show." />
 			<TextBox Text="{Binding FilterText}" ToolTip.Tip="Filters the list on the name, folder name and alternate names of the shows."
 					 Watermark="Filter shows..."
@@ -58,53 +59,70 @@
 						DataContext="{Binding SelectedShow}"
 						IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
 
-				<!-- Banner Image - Simpler version -->
-				<Border BorderBrush="Gray" BorderThickness="1" CornerRadius="4">
-					<Image Source="{Binding $parent[UserControl].DataContext.SelectedShowImage}"
-						   Stretch="Uniform"
-						   MaxHeight="200"/>
-				</Border>
+				<Grid ColumnDefinitions="Auto,*">
+					<!-- Poster. The frame has a fixed size, so the text doesn't move when the image arrives. -->
+					<Border Grid.Column="0" BorderBrush="Gray" BorderThickness="1" CornerRadius="4" ClipToBounds="True"
+							Width="202" Height="296" Background="#F2F2F2"
+							Margin="0,0,15,0" VerticalAlignment="Top">
+						<Panel>
+							<StackPanel VerticalAlignment="Center" Margin="30,0" Spacing="10"
+										IsVisible="{Binding $parent[UserControl].DataContext.IsPosterLoading}">
+								<TextBlock Text="Loading poster…" Foreground="#666666" HorizontalAlignment="Center"/>
+								<ProgressBar IsIndeterminate="{Binding $parent[UserControl].DataContext.IsPosterLoading}" MinWidth="0"/>
+							</StackPanel>
+							<TextBlock Text="No poster" Foreground="#666666"
+									   HorizontalAlignment="Center" VerticalAlignment="Center"
+									   IsVisible="{Binding $parent[UserControl].DataContext.IsPosterMissing}"/>
+							<Image Source="{Binding $parent[UserControl].DataContext.SelectedShowImage}" Stretch="Uniform"/>
+						</Panel>
+					</Border>
 
-				<!-- Show Name -->
-				<TextBlock
-					FontSize="24"
-					FontWeight="Bold">
-					<TextBlock.Text>
-						<MultiBinding StringFormat="{}{0} ({1})">
-							<Binding Path="Name"/>
-							<Binding Path="Year"/>
-						</MultiBinding>
-					</TextBlock.Text>
-				</TextBlock>
+					<StackPanel Grid.Column="1" Spacing="10">
+						<!-- Show Name -->
+						<TextBlock
+							FontSize="24"
+							FontWeight="Bold">
+							<TextBlock.Text>
+								<MultiBinding StringFormat="{}{0} ({1})">
+									<Binding Path="Name"/>
+									<Binding Path="Year"/>
+								</MultiBinding>
+							</TextBlock.Text>
+						</TextBlock>
 
-				<!-- Show Description -->
-				<TextBlock Text="{Binding Overview}" />
+						<!-- Show Description -->
+						<TextBlock Text="{Binding Overview}" TextWrapping="Wrap" />
 
-				<!-- TVDB ID -->
-				<StackPanel Orientation="Horizontal" Spacing="5">
-					<TextBlock Text="TVDB ID:" FontWeight="SemiBold" Width="120"/>
-					<TextBlock Text="{Binding TvdbId}" ToolTip.Tip="The show&apos;s ID on TheTVDB.com"/>
-				</StackPanel>
+						<!-- TVDB ID -->
+						<StackPanel Orientation="Horizontal" Spacing="5">
+							<TextBlock Text="TVDB ID:" FontWeight="SemiBold" Width="120"/>
+							<TextBlock Text="{Binding TvdbId}" ToolTip.Tip="The show&apos;s ID on TheTVDB.com"/>
+						</StackPanel>
 
-				<!-- Folder Name -->
-				<StackPanel Orientation="Horizontal" Spacing="5">
-					<TextBlock Text="Folder Name:" FontWeight="SemiBold" Width="120" VerticalAlignment="Center"/>
-					<TextBox Text="{Binding FolderName, Mode=TwoWay}" ToolTip.Tip="The folder name that the show is in."
-							 MinWidth="500"
-							 Watermark="Enter folder name..."/>
-				</StackPanel>
+						<!-- Folder Name -->
+						<DockPanel>
+							<TextBlock DockPanel.Dock="Left" Text="Folder Name:" FontWeight="SemiBold" Width="120" Margin="0,0,5,0" VerticalAlignment="Center"/>
+							<TextBox Text="{Binding FolderName, Mode=TwoWay}" ToolTip.Tip="The folder name that the show is in."
+									 IsEnabled="{Binding !Locked}"
+									 Watermark="Enter folder name..."/>
+						</DockPanel>
 
-				<!-- Last Updated -->
-				<StackPanel Orientation="Horizontal" Spacing="5">
-					<TextBlock Text="Last Updated:" FontWeight="SemiBold" Width="120"/>
-					<TextBlock Text="{Binding LastUpdated, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" ToolTip.Tip="The time that the show was last updated in TheTVDB.com&apos;s server time (UTC)."/>
-				</StackPanel>
+						<!-- Last Updated -->
+						<StackPanel Orientation="Horizontal" Spacing="5">
+							<TextBlock Text="Last Updated:" FontWeight="SemiBold" Width="120" VerticalAlignment="Center"/>
+							<TextBlock Text="{Binding LastUpdated, Converter={x:Static views:ShowsView.LastUpdatedText}}" VerticalAlignment="Center" ToolTip.Tip="The time that the show was last updated in TheTVDB.com&apos;s server time (UTC)."/>
+							<Button Content="Reset" Margin="5,0,0,0"
+									Command="{Binding $parent[UserControl].DataContext.ResetLastUpdatedCommand}"
+									ToolTip.Tip="Clears the time and saves the show, so the next update downloads all of its data again."/>
+						</StackPanel>
 
-				<!-- Episodes Count -->
-				<StackPanel Orientation="Horizontal" Spacing="5">
-					<TextBlock Text="Episodes:" FontWeight="SemiBold" Width="120"/>
-					<TextBlock Text="{Binding Episodes.Count}"/>
-				</StackPanel>
+						<!-- Episodes Count -->
+						<StackPanel Orientation="Horizontal" Spacing="5">
+							<TextBlock Text="Episodes:" FontWeight="SemiBold" Width="120"/>
+							<TextBlock Text="{Binding Episodes.Count}"/>
+						</StackPanel>
+					</StackPanel>
+				</Grid>
 
 				<!-- Flags Section -->
 				<Border BorderBrush="LightGray" BorderThickness="1" CornerRadius="4" Padding="10">
@@ -130,7 +148,7 @@
 				<StackPanel Spacing="5" IsVisible="{Binding UseCustomFormat}">
 					<TextBlock Text="Custom Format:" FontWeight="SemiBold"/>
 					<Grid ColumnDefinitions="*,Auto">
-						<TextBox Grid.Column="0" Text="{Binding CustomFormat, Mode=TwoWay}" ToolTip.Tip="The custom format to use for this show." Background="Transparent" Margin="0,0,8,0"/>
+						<TextBox Grid.Column="0" Text="{Binding CustomFormat, Mode=TwoWay}" ToolTip.Tip="The custom format to use for this show." Background="Transparent" Margin="0,0,8,0" IsEnabled="{Binding !Locked}"/>
 						<Button Grid.Column="1" Content="Format Builder…"
 								Command="{Binding $parent[UserControl].DataContext.CustomFormatBuilderCommand}" ToolTip.Tip="Builds the custom format from its tokens, with an example of the result."
 								IsEnabled="{Binding !Locked}"/>
@@ -140,16 +158,21 @@
 				<!-- Custom Destination Directory -->
 				<StackPanel Spacing="5" IsVisible="{Binding UseCustomDestination}">
 					<TextBlock Text="Custom Destination:" FontWeight="SemiBold"/>
-					<TextBox Text="{Binding CustomDestinationDir}" IsReadOnly="True" Background="Transparent"/>
+					<ComboBox ItemsSource="{Binding $parent[UserControl].DataContext.CustomDestinations}"
+							  SelectedItem="{Binding $parent[UserControl].DataContext.SelectedCustomDestination, Mode=TwoWay}"
+							  PlaceholderText="Choose a destination directory..."
+							  HorizontalAlignment="Stretch"
+							  IsEnabled="{Binding !Locked}"
+							  ToolTip.Tip="The directory that the show is sorted into. The destination directories of the settings are listed."/>
 				</StackPanel>
 
 				<!-- Alternate Names -->
 
-				<StackPanel Grid.Column="0" Spacing="5" IsVisible="{Binding AlternateNames.Count, Converter={x:Static ObjectConverters.IsNotNull}}">
+				<StackPanel Spacing="5">
 					<TextBlock Text="Alternate Names:" FontWeight="SemiBold"/>
 					<Grid ColumnDefinitions="*,50">
 						<Border Grid.Column="0" BorderBrush="LightGray" BorderThickness="1" CornerRadius="4" Padding="5">
-							<ListBox ItemsSource="{Binding AlternateNames}" ToolTip.Tip="The alternate names that files of the show are also matched on." SelectedItem="{Binding SelectedAlternateName}">
+							<ListBox ItemsSource="{Binding AlternateNames}" ToolTip.Tip="The alternate names that files of the show are also matched on." SelectedItem="{Binding $parent[UserControl].DataContext.SelectedAlternateName, Mode=TwoWay}">
 								<ListBox.ItemTemplate>
 									<DataTemplate>
 										<TextBlock Text="{Binding}" Margin="2"/>
@@ -159,17 +182,20 @@
 						</Border>
 						<StackPanel Grid.Column="1" Orientation="Vertical" Spacing="5" Margin="5,0,0,0"
 									HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-							<Button Content="+" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch"></Button>
-							<Button Content="-" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch"></Button>
+							<Button Content="+" Command="{Binding $parent[UserControl].DataContext.AddAlternateNameCommand}" ToolTip.Tip="Adds an alternate name. Save the show to keep the change." HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch"></Button>
+							<Button Content="-" Command="{Binding $parent[UserControl].DataContext.RemoveAlternateNameCommand}" ToolTip.Tip="Removes the selected alternate name. Save the show to keep the change." HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch"></Button>
 						</StackPanel>
 					</Grid>
 
 				</StackPanel>
 
 				<!-- Action Buttons -->
-				<StackPanel Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
+				<WrapPanel ItemSpacing="10" LineSpacing="10" Margin="0,10,0,0">
 					<Button Content="Save Show" ToolTip.Tip="Saves any changes to the show&apos;s configuration."
 							Command="{Binding $parent[UserControl].DataContext.SaveShowCommand}"
+							Padding="20,10"/>
+					<Button Content="Revert" ToolTip.Tip="Drops the changes to the show that were not saved."
+							Command="{Binding $parent[UserControl].DataContext.RevertShowCommand}"
 							Padding="20,10"/>
 					<Button Content="Delete Show" ToolTip.Tip="Removes the show from TVSorter, after confirmation. Its files are not touched."
 							Command="{Binding $parent[UserControl].DataContext.DeleteCommand}"
@@ -184,7 +210,7 @@
 							Padding="20,10">
 
 					</Button>
-				</StackPanel>
+				</WrapPanel>
 
 			</StackPanel>
 		</ScrollViewer>

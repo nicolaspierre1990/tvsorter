@@ -82,6 +82,12 @@ public interface IStorageProvider
     Task RemoveShowAsync(TvShow show, CancellationToken cancellationToken = default);
 
     /// <summary>
+    ///     Puts the stored values back into the specified show, dropping its unsaved changes.
+    /// </summary>
+    /// <returns>True if the show was reverted, false if it is not in the storage.</returns>
+    Task<bool> RevertShowAsync(TvShow show, CancellationToken cancellationToken = default);
+
+    /// <summary>
     ///     Saves the specified episode.
     /// </summary>
     Task SaveEpisodeAsync(Episode episode, CancellationToken cancellationToken = default);

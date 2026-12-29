@@ -32,6 +32,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddAppServices(this IServiceCollection services)
     {
         services.AddSingleton<UpdateService>();
+        services.AddSingleton<PosterService>();
 
         return services;
     }

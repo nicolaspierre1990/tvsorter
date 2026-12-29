@@ -57,6 +57,14 @@ public interface ITvShowRepository
     Task<List<TvShow>> GetTvShowsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    ///     Puts the stored values back into the specified show, dropping its unsaved changes.
+    /// </summary>
+    /// <param name="show">The show to revert.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>True if the show was reverted, false if it is not in the storage.</returns>
+    Task<bool> RevertAsync(TvShow show, CancellationToken cancellationToken = default);
+
+    /// <summary>
     ///     Saves the specified TV Show.
     /// </summary>
     /// <param name="show">The show to save.</param>
